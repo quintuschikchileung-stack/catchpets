@@ -203,17 +203,76 @@ function init3D(){
  clock3d=new THREE.Clock();
  scene.add(new THREE.HemisphereLight('#e8f8ff','#476b54',2.0));
  const sun=new THREE.DirectionalLight('#fff1cf',2.4);sun.position.set(-8,14,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+ // Main island ground. Its top surface is y=-0.02; all land props are placed above it.
  const ground=mat('#c5a779');box(scene,0,-.32,6,32,.6,18,ground);
- // Coastline rocks and grass tufts
- for(let i=0;i<42;i++){let x=(Math.random()-.5)*27,z=(Math.random()-.5)*22;if(Math.abs(x)<4&&z>1&&z<12)continue;let rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.18+Math.random()*.38,0),mat(i%2?'#827e69':'#a29a7c'));rock.position.set(x,-.02,z);rock.scale.y=.55;rock.castShadow=true;scene.add(rock)}
- // tropical plants: palms, shrubs, grasses and small flowers around the shore
- const leafMats=[mat('#28784c'),mat('#3d9858'),mat('#65a85b')],trunkMat=mat('#805536');
- function addPalm(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const trunk=cylinder(g,0,1.15*s,0,.12*s,.2*s,2.3*s,trunkMat,9);trunk.rotation.z=-.08;const crownY=2.25*s;for(let i=0;i<7;i++){const a=i*Math.PI*2/7;const leaf=new THREE.Mesh(new THREE.ConeGeometry(.19*s,1.45*s,5),leafMats[i%leafMats.length]);leaf.position.set(Math.cos(a)*.52*s,crownY-.12*s,Math.sin(a)*.52*s);leaf.rotation.z=Math.cos(a)*-.95;leaf.rotation.x=Math.sin(a)*.95;leaf.rotation.y=a;g.add(leaf)}const coconuts=new THREE.Mesh(new THREE.SphereGeometry(.16*s,9,8),mat('#6b4a2d'));coconuts.position.set(0,crownY-.18*s,0);g.add(coconuts)}
- function addBush(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);for(let i=0;i<5;i++){const b=new THREE.Mesh(new THREE.IcosahedronGeometry(.38*s,1),leafMats[i%leafMats.length]);b.position.set((Math.random()-.5)*.55*s,.28*s+Math.random()*.22*s,(Math.random()-.5)*.48*s);b.scale.y=.78;b.castShadow=true;g.add(b)}}
- function addGrass(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);for(let i=0;i<5;i++){const blade=new THREE.Mesh(new THREE.ConeGeometry(.055*s,.5*s,4),leafMats[i%leafMats.length]);const a=i*Math.PI*2/5;blade.position.set(Math.cos(a)*.12*s,.23*s,Math.sin(a)*.12*s);blade.rotation.z=-Math.cos(a)*.35;blade.rotation.x=Math.sin(a)*.35;g.add(blade)}if(Math.random()<.35){const flower=new THREE.Mesh(new THREE.SphereGeometry(.075*s,8,6),mat('#f6d365'));flower.position.set(.08*s,.43*s,.03*s);g.add(flower)}}
- [[-12,3,1.05],[11,3,1.15],[-12,11,.9],[12,12,1.05],[8,14,.8]].forEach(p=>addPalm(...p));
- [[-9,5],[-10,9],[-7,12],[8,7],[10,10],[5,13],[-3,12],[3,13],[-11,-1],[11,-1]].forEach(p=>addBush(p[0],p[1],.8+Math.random()*.5));
- for(let i=0;i<65;i++){let x=(Math.random()-.5)*27,z=1+Math.random()*14;if(Math.abs(x)<3.1&&z<6)continue;if(x>-9&&x<-3&&z<3)continue;addGrass(x,z,.65+Math.random()*.6)}
+ // Sandy coves along both sides of the island: layered pale sand, darker wet-sand edge and small dune lips.
+ const drySand=mat('#e6c994'),paleSand=mat('#f0d9a8'),wetSand=mat('#b99468'),sandEdge=mat('#d4b47f');
+ function sandPatch(x,z,sx,sz,material,y=-.006){const m=new THREE.Mesh(new THREE.CircleGeometry(1,48),material);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.scale.set(sx,sz,1);m.receiveShadow=true;scene.add(m);return m}
+ sandPatch(-10.4,1.1,4.8,5.4,drySand);sandPatch(10.2,1.4,5.0,5.6,drySand);
+ sandPatch(-11.5,-.65,3.1,2.4,paleSand);sandPatch(11.6,-.6,3.0,2.5,paleSand);
+ sandPatch(-10.8,-1.75,4.4,.42,wetSand,.002);sandPatch(10.7,-1.72,4.6,.46,wetSand,.002);
+ // A few shallow dune mounds make the beach less like a flat rectangle.
+ for(const p of [[-13,2,1.25,.32],[13,2.4,1.35,.38],[-8.2,5.4,.9,.22],[8.5,5.8,1.05,.25]]){
+  const dune=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),sandEdge);dune.position.set(p[0],.04,p[1]);dune.scale.set(p[2],p[3],.72);dune.castShadow=true;scene.add(dune);
+ }
+ // Palm trees with segmented trunks, exposed roots and broad curved fronds.
+ const leafMats=[mat('#246b43'),mat('#318653'),mat('#4b9b5b'),mat('#76ad62')],trunkMat=mat('#805536'),trunkLight=mat('#a8794b');
+ function makePalmLeaf(material){
+  const sh=new THREE.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(.12,.34,.05,.72);sh.quadraticCurveTo(.02,1.08,0,1.32);sh.quadraticCurveTo(-.12,1.08,-.09,.72);sh.quadraticCurveTo(-.12,.34,0,0);
+  const geo=new THREE.ShapeGeometry(sh,8);geo.translate(0,0,0);return new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:material.color,roughness:.78,side:THREE.DoubleSide}));
+ }
+ function addPalm(x,z,scale=1){
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  for(let j=0;j<7;j++){const h=(j+1)/7;const seg=cylinder(g,0,h*2.25*scale,0,.19*scale*(1-h*.48),.16*scale*(1-h*.38),.38*scale,trunkMat,10);seg.rotation.z=-.06}
+  for(let j=0;j<5;j++){const root=cylinder(g,0,.17*scale,0,.12*scale,.035*scale,.52*scale,trunkLight,8);root.rotation.z=(j-2)*.27;root.rotation.x=(j-2)*.12;root.position.x=(j-2)*.10*scale}
+  const crown=2.28*scale;
+  for(let i=0;i<9;i++){
+   const a=i*Math.PI*2/9,leaf=makePalmLeaf(leafMats[i%leafMats.length]);
+   leaf.scale.set(.72*scale,1.42*scale,.8*scale);leaf.position.set(Math.cos(a)*.18*scale,crown,Math.sin(a)*.18*scale);
+   leaf.rotation.y=-a;leaf.rotation.x=Math.cos(a)*.72;leaf.rotation.z=-Math.sin(a)*.72;g.add(leaf);
+  }
+  const coconutMat=mat('#72502f');
+  for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(.105*scale,12,10),coconutMat);const a=i*Math.PI*2/3;c.position.set(Math.cos(a)*.13*scale,crown-.12*scale,Math.sin(a)*.13*scale);g.add(c)}
+  return g;
+ }
+ // Broad-leaf coastal trees with branching trunks and layered canopies.
+ const bark=mat('#755039'),barkLight=mat('#9a7049'),canopyMats=[mat('#276b43'),mat('#347d49'),mat('#4c9251'),mat('#6a9f58')];
+ function addCoastalTree(x,z,scale=1){
+  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
+  const trunk=cylinder(g,0,1.12,0,.16,.24,2.24,bark,10);trunk.rotation.z=.035;
+  for(let side of [-1,1]){const branch=cylinder(g,side*.28,1.72,0,.075,.12,.95,barkLight,8);branch.rotation.z=side*.52;branch.rotation.x=side*.12}
+  const clusters=[[-.48,2.15,0,.72], [.42,2.28,.08,.78],[0,2.62,-.12,.82],[-.12,1.98,.48,.62],[.15,2.05,-.48,.66]];
+  clusters.forEach((p,i)=>{const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(p[3],2),canopyMats[i%canopyMats.length]);crown.position.set(p[0],p[1],p[2]);crown.scale.set(1,.88,.96);crown.castShadow=true;g.add(crown)});
+  // Small leaf clusters around the canopy silhouette.
+  for(let i=0;i<12;i++){const a=i*Math.PI*2/12,leaf=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),canopyMats[i%canopyMats.length]);leaf.position.set(Math.cos(a)*.7,2.35+Math.sin(i*2.1)*.18,Math.sin(a)*.62);leaf.scale.set(1,.7,1);g.add(leaf)}
+  return g;
+ }
+ function addBush(x,z,scale=1){
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  for(let i=0;i<7;i++){const a=i*Math.PI*2/7,b=new THREE.Mesh(new THREE.IcosahedronGeometry(.34*scale,1),canopyMats[i%canopyMats.length]);b.position.set(Math.cos(a)*.27*scale,.3*scale+(i%3)*.09*scale,Math.sin(a)*.23*scale);b.scale.set(1,.82,1);b.castShadow=true;g.add(b)}
+  const flowerMat=mat('#f6d365');
+  if(Math.random()<.45){const f=new THREE.Mesh(new THREE.SphereGeometry(.065*scale,8,6),flowerMat);f.position.set(.08,.62*scale,.04);g.add(f)}
+ }
+ function addGrass(x,z,scale=1){
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  for(let i=0;i<6;i++){const a=i*Math.PI*2/6,blade=new THREE.Mesh(new THREE.ConeGeometry(.055*scale,.48*scale,5),leafMats[i%leafMats.length]);blade.position.set(Math.cos(a)*.11*scale,.23*scale,Math.sin(a)*.11*scale);blade.rotation.z=-Math.cos(a)*.28;blade.rotation.x=Math.sin(a)*.28;g.add(blade)}
+ }
+ // Explicit land-only placement: no decorative object is allowed in the pier corridor or beyond the shoreline.
+ const landPropOK=(x,z)=>x>=-14.4&&x<=14.4&&z>=-2.25&&z<=14.6&&!(Math.abs(x)<3.35&&z<5.0);
+ [[-12.2,4.1,1.08],[11.8,4.2,1.18],[-12.1,11.2,.96],[12.1,11.8,1.05],[8.6,13.7,.82]].forEach(p=>{if(landPropOK(p[0],p[1]))addPalm(...p)});
+ [[-9.5,6.2,1.05],[-10.2,10.1,.9],[9.2,7.2,1.0],[10.3,10.5,1.1],[-4.7,12.4,.9],[4.8,12.8,.95]].forEach(p=>{if(landPropOK(p[0],p[1]))addCoastalTree(...p)});
+ [[-9,3.4],[-11,8.4],[-7.2,11.6],[7.4,4.8],[10.4,8.8],[5.2,10.8],[-4.3,10.4],[4.1,11.6],[-12.5,-.45],[12.4,-.35]].forEach(p=>{if(landPropOK(p[0],p[1]))addBush(p[0],p[1],.85+Math.random()*.35)});
+ // Pebbles and shoreline stones are deliberately restricted to dry land outside the pier and shop footprint.
+ const stoneMats=[mat('#8c8878'),mat('#aaa18a'),mat('#766f62'),mat('#c0b08e')];
+ const beachStones=[[-13.4,-.7],[-12.2,-1.25],[-10.1,-1.55],[-8.4,-.9],[-7.4,.1],[-13.1,1.1],[-11.6,2.2],[-8.3,2.8],[13.1,-.65],[11.7,-1.35],[9.7,-1.45],[8.2,-.7],[7.3,.25],[13.2,1.4],[11.6,2.4],[8.4,3.1]];
+ beachStones.forEach((p,i)=>{if(!landPropOK(p[0],p[1]))return;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.16+(i%4)*.055,1),stoneMats[i%stoneMats.length]);rock.position.set(p[0],.015,p[1]);rock.scale.set(1.25,.58,.92);rock.rotation.y=i*.73;rock.castShadow=true;rock.receiveShadow=true;scene.add(rock)});
+ for(let i=0;i<76;i++){
+  const x=(Math.random()-.5)*27,z=-.2+Math.random()*14.4;
+  if(!landPropOK(x,z))continue;
+  if(x>-9&&x<-3&&z<3.6)continue;
+  if(x>3.4&&x<8.3&&z<3.0)continue;
+  if(Math.random()<.48)addGrass(x,z,.62+Math.random()*.55);
+ }
  // ocean surrounding the tiny island
  const seaGeo=new THREE.PlaneGeometry(180,180,80,80);seaGeo.rotateX(-Math.PI/2);
  waterMat=new THREE.MeshStandardMaterial({color:'#087fa5',roughness:.24,metalness:.12,transparent:false});
