@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cartoon Creature Open World — Prototype 0.1</title>
+<style>
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#9ed8f3; font-family:system-ui, sans-serif; }
+  canvas { display:block; }
+  #hud { position:fixed; left:18px; top:16px; color:#fff; text-shadow:0 2px 5px #31556b; pointer-events:none; }
+  #hud h1 { font-size:18px; margin:0 0 5px; letter-spacing:.3px; }
+  #hud p { font-size:12px; margin:0; opacity:.95; }
+  #hint { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); color:white;
+    background:#24465dcc; border:1px solid #ffffff55; border-radius:14px; padding:9px 14px;
+    font-size:12px; text-align:center; backdrop-filter:blur(8px); white-space:nowrap; }
+  #loading { position:fixed; inset:0; display:grid; place-items:center; color:#fff; background:#7fc4e8; z-index:5; font-size:18px; }
+  #crosshair { position:fixed; width:5px; height:5px; border-radius:50%; background:#fff9; left:50%; top:50%; pointer-events:none; }
+  @media(max-width:650px){ #hint { white-space:normal; width:85%; } }
+</style>
+</head>
+<body>
+<div id="loading">Creating your little world…</div>
+<div id="hud"><h1>Cartoon Creature World</h1><p>Prototype 0.1 · Explore freely</p></div>
+<div id="crosshair"></div>
+<div id="hint">WASD move · Shift run · Space jump · Drag mouse to look · Scroll to zoom</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9ed8f3);
+scene.fog = new THREE.Fog(0x9ed8f3, 95, 330);
+const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, 0.1, 700);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdff5ff, 0x71834f, 2.0));
+const sun = new THREE.DirectionalLight(0xfff1d3, 2.2);
+sun.position.set(-90,150,70); sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-180; sun.shadow.camera.right=180;
+sun.shadow.camera.top=180; sun.shadow.camera.bottom=-180;
+scene.add(sun);
+const mat = (color, roughness=1) => new THREE.MeshStandardMaterial({color, roughness});
+const grassMat = mat(0x79bd65), waterMat = new THREE.MeshStandardMaterial({color:0x55c6e8, roughness:.22, metalness:.05, transparent:true, opacity:.88});
+const trunkMat = mat(0x8b5a38), rockMat = mat(0x89958e);
+const world = new THREE.Group(); scene.add(world);
+function addMesh(parent, geo, material, pos, scale, cast=true) {
+  const m = new THREE.Mesh(geo, material); m.position.set(...pos); m.scale.set(...scale);
+  m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m;
+}
+function groundHeight(x,z) {
+  return 1.1*Math.sin(x*.026)*Math.cos(z*.021) + .65*Math.sin((x+z)*.045) +
+    2.0*Math.exp(-((x-92)**2+(z+85)**2)/5000) + 1.6*Math.exp(-((x+125)**2+(z-90)**2)/4300);
+}
+function makeTerrain() {
+  const geo = new THREE.PlaneGeometry(440,440,120,120); geo.rotateX(-Math.PI/2);
+  const p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,groundHeight(x,z));}
+  geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,grassMat);mesh.receiveShadow=true;world.add(mesh);
+  for(let i=0;i<13;i++){
+    const a=i/13*Math.PI*2,r=205,x=Math.cos(a)*r,z=Math.sin(a)*r,h=24+(i%4)*8;
+    const mountain=addMesh(world,new THREE.ConeGeometry(24+(i%3)*8,h,7),mat(i%2?0x899a91:0x9ba99b),[x,h*.35-1,z],[1,1.2,1],true);
+    mountain.rotation.y=a*.3;
+  }
+}
+makeTerrain();
+const lake=addMesh(world,new THREE.CircleGeometry(37,64),waterMat,[92,-.2,-82],[1.35,1,.9],false);lake.rotation.x=-Math.PI/2;
+const lakeBank=addMesh(world,new THREE.RingGeometry(34,42,64),mat(0xd6c18a),[92,.05,-82],[1.35,1,.9],false);lakeBank.rotation.x=-Math.PI/2;
+function makeRiver(){
+  const pts=[];for(let i=0;i<=16;i++){const z=-205+i*25;pts.push(new THREE.Vector3(-95+Math.sin(i*.55)*17,-.05,z));}
+  const curve=new THREE.CatmullRomCurve3(pts),points=curve.getPoints(100),verts=[],inds=[];
+  for(let i=0;i<points.length;i++){
+    const tangent=curve.getTangent(i/(points.length-1)),side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
+    verts.push(points[i].x+side.x*7,-.12,points[i].z+side.z*7,points[i].x-side.x*7,-.12,points[i].z-side.z*7);
+    if(i<points.length-1){const n=i*2;inds.push(n,n+1,n+2,n+1,n+3,n+2);}
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(inds);g.computeVertexNormals();
+  const river=new THREE.Mesh(g,waterMat);river.material.side=THREE.DoubleSide;world.add(river);
+}
+makeRiver();
+const pathMat=mat(0xc5aa78);
+for(let i=0;i<22;i++){const z=205-i*19,x=8+Math.sin(i*.42)*30;const patch=addMesh(world,new THREE.CylinderGeometry(1,1,.18,24),pathMat,[x,groundHeight(x,z)+.06,z],[9,1,12],false);patch.rotation.y=Math.sin(i)*.2;}
+const leafMats=[mat(0x3e9b5b),mat(0x58ad62),mat(0x79bd66),mat(0x4d9870)];
+function makeTree(x,z,s=1){
+  const y=groundHeight(x,z);addMesh(world,new THREE.CylinderGeometry(.75*s,1.15*s,7*s,8),trunkMat,[x,y+3.5*s,z],[1,1,1]);
+  const c=leafMats[Math.floor(Math.random()*leafMats.length)];
+  addMesh(world,new THREE.IcosahedronGeometry(4.8*s,1),c,[x,y+8*s,z],[1.15,1.1,1.05]);
+  addMesh(world,new THREE.IcosahedronGeometry(3.8*s,1),c,[x-2.5*s,y+10*s,z+.7*s],[1,1,1]);
+  addMesh(world,new THREE.IcosahedronGeometry(3.8*s,1),c,[x+2.6*s,y+9.7*s,z-.8*s],[1,1,1]);
+}
+let seed=73421;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+for(let i=0;i<155;i++){const x=(rand()-.5)*400,z=(rand()-.5)*400;const lakeNear=Math.hypot((x-92)/1.25,z+82)<52,riverNear=Math.abs(x+95)<20,spawnNear=Math.hypot(x,z)<25;if(!lakeNear&&!riverNear&&!spawnNear)makeTree(x,z,.72+rand()*.65);}
+for(let i=0;i<105;i++){const x=(rand()-.5)*410,z=(rand()-.5)*410,s=1.2+rand()*3.8;if(Math.abs(x+95)>19&&Math.hypot(x-92,z+82)>45){const r=addMesh(world,new THREE.DodecahedronGeometry(s,0),rockMat,[x,groundHeight(x,z)+s*.35,z],[1.2,.8,1],true);r.rotation.set(rand(),rand()*3,rand());}}
+const flowerColors=[0xffd36b,0xff9fbd,0xc7a6ff,0xfff0d0];
+for(let i=0;i<250;i++){const x=(rand()-.5)*390,z=(rand()-.5)*390;if(Math.abs(x+95)>22&&Math.hypot(x-92,z+82)>46){const y=groundHeight(x,z);addMesh(world,new THREE.CylinderGeometry(.045,.06,.55,5),mat(0x4b9c53),[x,y+.27,z],[1,1,1],false);addMesh(world,new THREE.SphereGeometry(.28,8,6),mat(flowerColors[Math.floor(rand()*4)]),[x,y+.62,z],[1,1,1],false);}}
+const stone=mat(0xaaa99a);
+addMesh(world,new THREE.BoxGeometry(5,15,5),stone,[27,groundHeight(27,-18)+7.5,-18],[1,1,1]);
+addMesh(world,new THREE.BoxGeometry(5,15,5),stone,[51,groundHeight(51,-18)+7.5,-18],[1,1,1]);
+addMesh(world,new THREE.BoxGeometry(30,4,6),stone,[39,groundHeight(39,-18)+16,-18],[1,1,1]);
+// Player
+const player=new THREE.Group();scene.add(player);
+const skin=mat(0xffd0a0),outfit=mat(0x477fce),dark=mat(0x35475c);
+addMesh(player,new THREE.CapsuleGeometry(.72,1.25,5,10),outfit,[0,1.65,0],[1,1,1]);
+addMesh(player,new THREE.SphereGeometry(.52,18,14),skin,[0,2.85,0],[1,1,1]);
+addMesh(player,new THREE.SphereGeometry(.55,12,8),dark,[0,3.18,.02],[1,.45,1]);
+const armL=addMesh(player,new THREE.CapsuleGeometry(.2,.8,4,8),outfit,[-.88,1.75,0],[1,1,1]);
+const armR=addMesh(player,new THREE.CapsuleGeometry(.2,.8,4,8),outfit,[.88,1.75,0],[1,1,1]);
+const legL=addMesh(player,new THREE.CapsuleGeometry(.23,.85,4,8),dark,[-.32,.55,0],[1,1,1]);
+const legR=addMesh(player,new THREE.CapsuleGeometry(.23,.85,4,8),dark,[.32,.55,0],[1,1,1]);
+player.position.set(0,groundHeight(0,0),0);
+// Five creature prototypes
+const pets=[];
+function creature(name,color,accent,kind,x,z,size=1){
+  const group=new THREE.Group();scene.add(group);const bodyMat=mat(color),accentMat=mat(accent),eyeMat=mat(0x202b35);
+  addMesh(group,new THREE.SphereGeometry(1,20,16),bodyMat,[0,1,0],[1.25,.88,1.35]);
+  addMesh(group,new THREE.SphereGeometry(1,20,16),bodyMat,[0,1.85,-.55],[.83,.78,.78]);
+  for(const ex of [-.31,.31]){addMesh(group,new THREE.SphereGeometry(.095,12,10),eyeMat,[ex,1.94,-1.23],[1,1,1],false);addMesh(group,new THREE.SphereGeometry(.035,8,8),mat(0xffffff),[ex-.025,1.98,-1.30],[1,1,1],false);}
+  addMesh(group,new THREE.SphereGeometry(.13,12,8),accentMat,[0,1.68,-1.29],[1,.75,.7],false);
+  if(kind==='fox'||kind==='deer'){for(const ex of [-.52,.52]){const ear=addMesh(group,new THREE.ConeGeometry(.25,.85,8),accentMat,[ex,2.55,-.48],[1,1,1]);ear.rotation.z=ex<0?.18:-.18;}}
+  else if(kind==='bunny'){for(const ex of [-.38,.38]){const ear=addMesh(group,new THREE.CapsuleGeometry(.19,.95,4,8),accentMat,[ex,2.75,-.45],[1,1,1]);ear.rotation.z=ex<0?.18:-.18;}}
+  else{for(const ex of [-.45,.45])addMesh(group,new THREE.SphereGeometry(.3,12,8),accentMat,[ex,2.35,-.45],[1,.65,.6]);}
+  for(const ex of [-.65,.65])for(const ez of [-.7,.7])addMesh(group,new THREE.SphereGeometry(.27,10,8),accentMat,[ex,.35,ez],[.8,1.15,.8]);
+  addMesh(group,new THREE.SphereGeometry(kind==='fox'?.62:.38,14,10),accentMat,[0,1.25,1.35],[.9,1,1.25]);
+  group.position.set(x,groundHeight(x,z),z);group.scale.setScalar(size);
+  group.userData={home:new THREE.Vector3(x,groundHeight(x,z),z),phase:rand()*6.28,roamAt:0,target:null};pets.push(group);
+}
+creature('Mossling',0x9bd17b,0xf2d27a,'bunny',-35,38,1.05);
+creature('Emberfox',0xf08c55,0xffd18b,'fox',64,-112,1.08);
+creature('Pebblepup',0x9baaba,0x647d96,'pup',145,18,1.12);
+creature('Bubbloon',0x73cde0,0xffe39a,'bubb',-164,105,1.18);
+creature('Duskdeer',0xb99acb,0xf2dca8,'deer',42,155,1.1);
+// Controls and camera
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();});
+addEventListener('keyup',e=>keys[e.code]=false);
+let yaw=0,pitch=.22,distance=10,dragging=false,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.006;pitch=Math.max(-.05,Math.min(.8,pitch+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY;});
+addEventListener('wheel',e=>{distance=Math.max(5,Math.min(17,distance+e.deltaY*.01));},{passive:true});
+let vertical=0,grounded=true,walkPhase=0;const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let move=new THREE.Vector3();
+  if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);
+  const moving=move.lengthSq()>0;
+  if(moving){move.normalize();const speed=(keys.ShiftLeft||keys.ShiftRight)?18:10;player.position.addScaledVector(move,speed*dt);player.rotation.y=Math.atan2(move.x,move.z);walkPhase+=dt*speed*.75;legL.rotation.x=Math.sin(walkPhase)*.55;legR.rotation.x=-Math.sin(walkPhase)*.55;armL.rotation.x=-Math.sin(walkPhase)*.35;armR.rotation.x=Math.sin(walkPhase)*.35;}
+  else{legL.rotation.x*=.8;legR.rotation.x*=.8;armL.rotation.x*=.8;armR.rotation.x*=.8;}
+  if(keys.Space&&grounded){vertical=9;grounded=false;}vertical-=24*dt;player.position.y+=vertical*dt;
+  const floor=groundHeight(player.position.x,player.position.z);if(player.position.y<=floor){player.position.y=floor;vertical=0;grounded=true;}
+  player.position.x=THREE.MathUtils.clamp(player.position.x,-208,208);player.position.z=THREE.MathUtils.clamp(player.position.z,-208,208);
+  const target=player.position.clone().add(new THREE.Vector3(0,2,0));
+  const offset=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)+.2,Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(distance);
+  camera.position.lerp(target.clone().add(offset),1-Math.pow(.001,dt));camera.lookAt(target);
+  for(const pet of pets){
+    const u=pet.userData;u.phase+=dt;pet.position.y=groundHeight(pet.position.x,pet.position.z)+Math.sin(u.phase*2.2)*.12;pet.rotation.y+=Math.sin(u.phase*.6)*dt*.12;
+    if(!u.target&&t>u.roamAt){const a=rand()*Math.PI*2,r=4+rand()*12;u.target=new THREE.Vector3(u.home.x+Math.cos(a)*r,0,u.home.z+Math.sin(a)*r);u.roamAt=t+4+rand()*5;}
+    if(u.target){const dest=new THREE.Vector3(u.target.x,groundHeight(u.target.x,u.target.z),u.target.z),delta=dest.clone().sub(pet.position);delta.y=0;if(delta.length()<.7){u.target=null;u.home.copy(pet.position);}else{delta.normalize();pet.position.addScaledVector(delta,dt*2.1);pet.rotation.y=Math.atan2(delta.x,delta.z);}}
+  }
+  renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+document.getElementById('loading').style.display='none';
+</script>
+</body>
+</html>
