@@ -146,6 +146,41 @@ let renderer,scene,camera,clock3d,water,waterMat,fishNpc,rodGroup,lineMesh,bobbe
 const colliders=[];
 function resize(){W=innerWidth;H=innerHeight;if(renderer){renderer.setSize(W,H);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));camera.aspect=W/H;camera.updateProjectionMatrix()}}
 function mat(color,roughness=.85){return new THREE.MeshStandardMaterial({color,roughness})}
+function makeGrainTexture(base,grain,seed=1){
+ const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');
+ x.fillStyle=base;x.fillRect(0,0,512,512);let n=seed;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296};
+ for(let i=0;i<3600;i++){const y=rand()*512,h=.5+rand()*2.2;x.globalAlpha=.025+rand()*.075;x.fillStyle=grain;x.fillRect(0,y,512,h)}
+ for(let i=0;i<1800;i++){x.globalAlpha=.035+rand()*.07;x.fillStyle=rand()>.5?'#fff':'#000';const px=rand()*512,py=rand()*512;x.fillRect(px,py,1+rand()*2,1+rand()*2)}
+ x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;
+}
+const sandTexture=makeGrainTexture('#d8bd8d','#f4dfb5',17);
+const woodTexture=makeGrainTexture('#91633f','#d7ad79',31);
+const darkWoodTexture=makeGrainTexture('#5a3c29','#a27a51',43);
+function addModelShadows(root){root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;if(o.material.map)o.material.map.anisotropy=8}}})}
+async function loadCoastalModels(){
+ try{
+  const {GLTFLoader}=await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+  const loader=new GLTFLoader();
+  const assets={
+   palm:'https://www.innerscene.com/api/library/palm-detailed-a8777b8c/download',
+   oak:'https://www.innerscene.com/api/library/oak-street-tree-detailed-leaves-a273fef9/download',
+   rocks:'https://www.innerscene.com/api/library/rock-cluster-73a584dd/download'
+  };
+  const load=async key=>{const gltf=await loader.loadAsync(assets[key]);const root=gltf.scene;addModelShadows(root);return root};
+  const [palmBase,oakBase,rockBase]=await Promise.all([load('palm'),load('oak'),load('rocks')]);
+  function placeModel(base,x,z,height,rotation=0){
+   const root=base.clone(true);const bounds=new THREE.Box3().setFromObject(root);const size=bounds.getSize(new THREE.Vector3());
+   const factor=height/Math.max(.001,size.y);root.scale.multiplyScalar(factor);
+   const scaled=new THREE.Box3().setFromObject(root);const center=scaled.getCenter(new THREE.Vector3());
+   root.position.set(x-center.x,-scaled.min.y,z-center.z);root.rotation.y=rotation;scene.add(root);return root;
+  }
+  [[-12.2,4.1,5.7],[11.8,4.2,6.1],[-12.1,11.2,5.2],[12.1,11.8,5.5],[8.6,13.7,4.6]].forEach((p,i)=>{if(landPropOK(p[0],p[1]))placeModel(palmBase,p[0],p[1],p[2],i*.73)});
+  [[-9.5,6.2,4.8],[-10.2,10.1,4.4],[9.2,7.2,4.6],[10.3,10.5,4.9],[-4.7,12.4,4.3],[4.8,12.8,4.5]].forEach((p,i)=>{if(landPropOK(p[0],p[1]))placeModel(oakBase,p[0],p[1],p[2],i*1.17)});
+  const rockSpots=[[-13.4,-.7,.75],[-12.2,-1.25,.62],[-10.1,-1.55,.7],[-8.4,-.9,.62],[-7.4,.1,.58],[-13.1,1.1,.72],[-11.6,2.2,.66],[-8.3,2.8,.58],[13.1,-.65,.76],[11.7,-1.35,.64],[9.7,-1.45,.72],[8.2,-.7,.6],[7.3,.25,.58],[13.2,1.4,.7],[11.6,2.4,.68],[8.4,3.1,.6]];
+  rockSpots.forEach((p,i)=>{if(landPropOK(p[0],p[1])){const root=rockBase.clone(true);root.scale.setScalar(p[2]);root.position.set(p[0],0,p[1]);root.rotation.y=i*.83;scene.add(root)}});
+  console.info('CatchPets: high-detail CC0 GLB assets loaded', {palms:5,trees:6,rockClusters:rockSpots.length});
+ }catch(err){console.error('CatchPets 3D asset loading failed:',err)}
+}
 function box(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function cylinder(parent,x,y,z,rt,rb,h,material,segments=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function makeNpc(){
@@ -197,16 +232,16 @@ function makeNpc(){
 }
 function init3D(){
  if(!THREE){$('hint').textContent='3D 场景加载失败，请检查网络后刷新。';return}
- renderer=new THREE.WebGLRenderer({canvas:world,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(W,H);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer=new THREE.WebGLRenderer({canvas:world,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(W,H);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  scene=new THREE.Scene();scene.background=new THREE.Color('#8ed3e8');scene.fog=new THREE.Fog('#8ed3e8',24,65);
  camera=new THREE.PerspectiveCamera(70,W/H,.1,120);camera.position.set(0,1.7,8);camera.rotation.order='YXZ';camera.rotation.x=cameraPitch;scene.add(camera);
  clock3d=new THREE.Clock();
  scene.add(new THREE.HemisphereLight('#e8f8ff','#476b54',2.0));
- const sun=new THREE.DirectionalLight('#fff1cf',2.4);sun.position.set(-8,14,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+ const sun=new THREE.DirectionalLight('#fff1cf',2.4);sun.position.set(-8,14,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
  // Main island ground. Its top surface is y=-0.02; all land props are placed above it.
- const ground=mat('#c5a779');box(scene,0,-.32,6,32,.6,18,ground);
+ const ground=mat('#ffffff');ground.map=sandTexture;ground.map.repeat.set(5,3);ground.roughness=.98;box(scene,0,-.32,6,32,.6,18,ground);
  // Sandy coves along both sides of the island: layered pale sand, darker wet-sand edge and small dune lips.
- const drySand=mat('#e6c994'),paleSand=mat('#f0d9a8'),wetSand=mat('#b99468'),sandEdge=mat('#d4b47f');
+ const drySand=mat('#ffffff'),paleSand=mat('#ffffff'),wetSand=mat('#ffffff'),sandEdge=mat('#d4b47f');drySand.map=sandTexture;paleSand.map=sandTexture;wetSand.map=sandTexture;drySand.roughness=paleSand.roughness=wetSand.roughness=.98;
  function sandPatch(x,z,sx,sz,material,y=-.006){const m=new THREE.Mesh(new THREE.CircleGeometry(1,48),material);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.scale.set(sx,sz,1);m.receiveShadow=true;scene.add(m);return m}
  sandPatch(-10.4,1.1,4.8,5.4,drySand);sandPatch(10.2,1.4,5.0,5.6,drySand);
  sandPatch(-11.5,-.65,3.1,2.4,paleSand);sandPatch(11.6,-.6,3.0,2.5,paleSand);
@@ -259,26 +294,22 @@ function init3D(){
  }
  // Explicit land-only placement: no decorative object is allowed in the pier corridor or beyond the shoreline.
  const landPropOK=(x,z)=>x>=-14.4&&x<=14.4&&z>=-2.25&&z<=14.6&&!(Math.abs(x)<3.35&&z<5.0);
- [[-12.2,4.1,1.08],[11.8,4.2,1.18],[-12.1,11.2,.96],[12.1,11.8,1.05],[8.6,13.7,.82]].forEach(p=>{if(landPropOK(p[0],p[1]))addPalm(...p)});
- [[-9.5,6.2,1.05],[-10.2,10.1,.9],[9.2,7.2,1.0],[10.3,10.5,1.1],[-4.7,12.4,.9],[4.8,12.8,.95]].forEach(p=>{if(landPropOK(p[0],p[1]))addCoastalTree(...p)});
- [[-9,3.4],[-11,8.4],[-7.2,11.6],[7.4,4.8],[10.4,8.8],[5.2,10.8],[-4.3,10.4],[4.1,11.6],[-12.5,-.45],[12.4,-.35]].forEach(p=>{if(landPropOK(p[0],p[1]))addBush(p[0],p[1],.85+Math.random()*.35)});
- // Pebbles and shoreline stones are deliberately restricted to dry land outside the pier and shop footprint.
- const stoneMats=[mat('#8c8878'),mat('#aaa18a'),mat('#766f62'),mat('#c0b08e')];
- const beachStones=[[-13.4,-.7],[-12.2,-1.25],[-10.1,-1.55],[-8.4,-.9],[-7.4,.1],[-13.1,1.1],[-11.6,2.2],[-8.3,2.8],[13.1,-.65],[11.7,-1.35],[9.7,-1.45],[8.2,-.7],[7.3,.25],[13.2,1.4],[11.6,2.4],[8.4,3.1]];
- beachStones.forEach((p,i)=>{if(!landPropOK(p[0],p[1]))return;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.16+(i%4)*.055,1),stoneMats[i%stoneMats.length]);rock.position.set(p[0],.015,p[1]);rock.scale.set(1.25,.58,.92);rock.rotation.y=i*.73;rock.castShadow=true;rock.receiveShadow=true;scene.add(rock)});
- for(let i=0;i<76;i++){
+ // Import real CC0 glTF assets for the main vegetation and shoreline rock silhouettes.
+ loadCoastalModels();
+ // Ground cover remains lightweight and is distributed only on walkable land.
+ for(let i=0;i<108;i++){
   const x=(Math.random()-.5)*27,z=-.2+Math.random()*14.4;
   if(!landPropOK(x,z))continue;
   if(x>-9&&x<-3&&z<3.6)continue;
   if(x>3.4&&x<8.3&&z<3.0)continue;
-  if(Math.random()<.48)addGrass(x,z,.62+Math.random()*.55);
+  if(Math.random()<.54)addGrass(x,z,.62+Math.random()*.55);
  }
  // ocean surrounding the tiny island
  const seaGeo=new THREE.PlaneGeometry(180,180,80,80);seaGeo.rotateX(-Math.PI/2);
  waterMat=new THREE.MeshStandardMaterial({color:'#087fa5',roughness:.24,metalness:.12,transparent:false});
  water=new THREE.Mesh(seaGeo,waterMat);water.position.set(0,-.62,-24);scene.add(water);
  // little wooden pier extending into the sea
- const wood=mat('#91623d'),woodLight=mat('#b98756'),darkWood=mat('#553923');
+ const wood=mat('#ffffff'),woodLight=mat('#ffffff'),darkWood=mat('#ffffff');wood.map=woodTexture;woodLight.map=woodTexture;darkWood.map=darkWoodTexture;wood.roughness=woodLight.roughness=darkWood.roughness=.88;
  box(scene,0,-.02,-5.5,4.8,.28,20,wood);
  for(let i=0;i<34;i++){box(scene,0,.13,-14.8+i*.58,4.72,.045,.045,darkWood)}
  for(let side of [-1,1]){for(let i=0;i<16;i++){let z=-14.5+i*1.25;cylinder(scene,side*2.18,.55,z,.12,.15,1.1,darkWood,10);cylinder(scene,side*2.18,1.08,z,.16,.16,.1,woodLight,10)}}
@@ -286,7 +317,7 @@ function init3D(){
  for(let side of [-1,1]){const pts=[new THREE.Vector3(side*2.18,.92,-14.5),new THREE.Vector3(side*2.18,.84,4.5)];const rope=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),20,.035,6,false),mat('#d8c29b'));scene.add(rope)}
  // rustic timber hut, open front so the trader is clearly visible inside
  const hut=new THREE.Group();hut.position.set(-6,0,.8);scene.add(hut);
- const timber=mat('#79502f'),plank=mat('#a87545'),roofMat=mat('#65432e'),inside=mat('#3d3025');
+ const timber=mat('#ffffff'),plank=mat('#ffffff'),roofMat=mat('#ffffff'),inside=mat('#3d3025');timber.map=darkWoodTexture;plank.map=woodTexture;roofMat.map=darkWoodTexture;timber.roughness=plank.roughness=roofMat.roughness=.9;
  box(hut,0,.12,0,4.8,.24,4.1,plank);
  for(let x of [-2.2,2.2])for(let z of [-1.8,1.8])box(hut,x,1.45,z,.22,2.9,.22,timber);
  for(let y of [.45,2.75]){box(hut,0,y,-1.9,4.5,.2,.2,timber);box(hut,-2.2,y,0,.2,.2,3.8,timber);box(hut,2.2,y,0,.2,.2,3.8,timber)}
