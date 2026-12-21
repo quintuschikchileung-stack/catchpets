@@ -91,10 +91,10 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 <div id="hud">
  <div id="top"><div class="panel"><div id="place">🏝️ 宁静海岸</div><div id="stats">3D 海岸村 · 第一人称探索</div></div><div class="panel"><div id="wallet">🪙 500</div><div id="boatLabel" class="sub">初级鱼竿</div></div></div>
  <button id="talkNpc" type="button">💬 E 与老渔夫交谈</button>
-<div id="hint" class="panel">探索小型海岸地图：前方是木制码头，左侧小屋里住着 NPC 鱼商人。拖动画面转动视角；F 抛竿，按住 SPACE 收线。鱼钩必须落在水里才能开始钓鱼。</div>
+<div id="hint" class="panel">探索小型海岸地图：前方是木制码头，左侧小屋里住着 NPC 鱼商人。拖动画面转动视角；按住 Shift 奔跑；F 抛竿，按住 SPACE 收线。鱼钩必须落在水里才能开始钓鱼。</div>
 
  <div id="joystick"><div id="stick"></div></div>
- <div id="actions"><button id="marketBtn">🧑‍🌾 鱼商人</button><button id="fishDexBtn">📖 鱼类图鉴</button><button id="equipmentBtn">🎒 装备</button><button id="gachaBtn">🎁 幸运抽奖</button><button id="aquariumBtn">🐠 水族馆</button><button id="islandBuildBtn">🏝️ 岛屿建造</button><button id="warehouseBtn">🎒 仓库</button><button id="cast">🎣 抛竿</button><button id="reel" style="display:none">收线！</button><div id="keyHint">拖动画面转动视角 · F 抛竿 · 咬钩后按住 SPACE 收线</div></div>
+ <div id="actions"><button id="marketBtn">🧑‍🌾 鱼商人</button><button id="fishDexBtn">📖 鱼类图鉴</button><button id="equipmentBtn">🎒 装备</button><button id="gachaBtn">🎁 幸运抽奖</button><button id="aquariumBtn">🐠 水族馆</button><button id="islandBuildBtn">🏝️ 岛屿建造</button><button id="warehouseBtn">🎒 仓库</button><button id="cast">🎣 抛竿</button><button id="reel" style="display:none">收线！</button><div id="keyHint">拖动画面转动视角 · Shift 奔跑 · F 抛竿 · 咬钩后按住 SPACE 收线</div></div>
 </div>
 <div id="islandBuildPanel"></div>
 <div id="castChallenge" aria-live="polite"><b>🎯 精准抛竿</b><div class="sub">指针进入金色区域时，再按一次 F / 抛竿！</div><div id="castTrack"><div id="castPerfect"></div><div id="castGood"></div><div id="castNeedle"></div></div><div id="castGrade">准备好了吗？</div></div>
@@ -528,7 +528,7 @@ window.buyIslandItem=item=>window.selectIslandBuildItem(item);
 $('islandBuildBtn').addEventListener('click',()=>window.enterIslandBuildMode());
 rebuildIslandObjects();
 
-const state={x:0,y:0,angle:0,castAnim:0,reelAnim:0,coins:100000,boat:'小木船',speed:0,cast:false,bite:false,reeling:false,tension:28,fish:null,fishPower:0,fishPowerMax:0,lineTension:0,lowTensionTimer:0,biteTimer:0,catchProgress:0,inventory:[],aquarium:[],listings:[],unlocked:1,rod:1,catchRevealTimer:0,walkCycle:0,moveBlend:0,rodSway:0,rodTilt:0,jumpHeight:0,jumpVelocity:0,fishPullTimer:1.5,fishPulling:false,rodKick:0,casting:false,castMeter:0,castDir:1,castLuck:1};
+const state={x:0,y:0,angle:0,castAnim:0,reelAnim:0,cameraBob:0,sprintBlend:0,coins:100000,boat:'小木船',speed:0,cast:false,bite:false,reeling:false,tension:28,fish:null,fishPower:0,fishPowerMax:0,lineTension:0,lowTensionTimer:0,biteTimer:0,catchProgress:0,inventory:[],aquarium:[],listings:[],unlocked:1,rod:1,catchRevealTimer:0,walkCycle:0,moveBlend:0,rodSway:0,rodTilt:0,jumpHeight:0,jumpVelocity:0,fishPullTimer:1.5,fishPulling:false,rodKick:0,casting:false,castMeter:0,castDir:1,castLuck:1};
 function makeAquariumFishMesh(f,index){
  // Five bespoke fish silhouettes inspired by the user's reference sheet.
  const group=new THREE.Group(),kind=((f.kind||0)%5);
@@ -957,34 +957,37 @@ addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='f'){e.preventDefault();castLine()}
  if(e.key.toLowerCase()==='e'&&$('talkNpc').style.display!=='none'&&!state.bite){e.preventDefault();openFisherDialogue()}
 });addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space'){e.preventDefault();spaceHeld=false;stopReel();}});window.addEventListener('blur',()=>{spaceHeld=false;stopReel()});
-let last=performance.now();function update(dt){const passiveIncome=aquariumIncomePerSecond()*dt;if(passiveIncome>0){state.coins+=passiveIncome;money()}if(state.liftingRod){state.liftAnim=Math.min(1,(state.liftAnim||0)+dt*2.25);if(state.liftAnim>=1){state.liftingRod=false;lastCastPoint=null;}}if(state.jumpHeight>0||state.jumpVelocity>0){state.jumpVelocity-=13.5*dt;state.jumpHeight=Math.max(0,state.jumpHeight+state.jumpVelocity*dt);if(state.jumpHeight===0)state.jumpVelocity=0;}let dx=joy.x,dy=joy.y;if(keys.w||keys.arrowup)dy-=1;if(keys.s||keys.arrowdown)dy+=1;if(keys.a||keys.arrowleft)dx-=1;if(keys.d||keys.arrowright)dx+=1;if(keys.e){openNpcMarket();keys.e=false;}let len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}let speed=3.4;const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
+let last=performance.now();function update(dt){const passiveIncome=aquariumIncomePerSecond()*dt;if(passiveIncome>0){state.coins+=passiveIncome;money()}if(state.liftingRod){state.liftAnim=Math.min(1,(state.liftAnim||0)+dt*2.25);if(state.liftAnim>=1){state.liftingRod=false;lastCastPoint=null;}}if(state.jumpHeight>0||state.jumpVelocity>0){state.jumpVelocity-=13.5*dt;state.jumpHeight=Math.max(0,state.jumpHeight+state.jumpVelocity*dt);if(state.jumpHeight===0)state.jumpVelocity=0;}let dx=joy.x,dy=joy.y;if(keys.w||keys.arrowup)dy-=1;if(keys.s||keys.arrowdown)dy+=1;if(keys.a||keys.arrowleft)dx-=1;if(keys.d||keys.arrowright)dx+=1;if(keys.e){openNpcMarket();keys.e=false;}let len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}const sprinting=!!keys.shift&&len>.08;const sprintTarget=sprinting?1:0;state.sprintBlend+=(sprintTarget-state.sprintBlend)*Math.min(1,dt*5.5);let speed=3.4+1.9*state.sprintBlend;const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
  const right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));
  const move=forward.clone().multiplyScalar(-dy).add(right.multiplyScalar(dx));
  const walking=len>.08;
  const walkTarget=walking?Math.min(1,len):0;
  state.moveBlend+=(walkTarget-state.moveBlend)*Math.min(1,dt*7);
- if(state.moveBlend>.015)state.walkCycle+=dt*(5.2+state.moveBlend*1.8);
+ if(state.moveBlend>.015)state.walkCycle+=dt*(5.2+state.moveBlend*1.8+state.sprintBlend*1.15);
  const nextX=THREE.MathUtils.clamp(camera.position.x+move.x*speed*dt,-13.5,13.5);
  const nextZ=THREE.MathUtils.clamp(camera.position.z+move.z*speed*dt,-14.5,13.5);
  const onPier=nextZ<4.5;
  if(!onPier||Math.abs(nextX)<=2.0){camera.position.x=nextX;camera.position.z=nextZ;}
  state.x=camera.position.x;state.y=camera.position.z-8;state.angle=cameraYaw;
  const gait=state.moveBlend;
- const targetSway=Math.sin(state.walkCycle)*gait*.105;
- const targetTilt=Math.cos(state.walkCycle*2)*gait*.045;
- state.rodSway+=(targetSway-state.rodSway)*Math.min(1,dt*5.5);
- state.rodTilt+=(targetTilt-state.rodTilt)*Math.min(1,dt*5.5);
+ const targetSway=Math.sin(state.walkCycle)*gait*(.055+state.sprintBlend*.025);
+ const targetTilt=Math.cos(state.walkCycle*2)*gait*(.018+state.sprintBlend*.012);
+ state.rodSway+=(targetSway-state.rodSway)*Math.min(1,dt*4.2);
+ state.rodTilt+=(targetTilt-state.rodTilt)*Math.min(1,dt*4.2);
+ const bobTarget=walking?Math.abs(Math.sin(state.walkCycle*2))*(.012+state.sprintBlend*.018)*gait:0;
+ state.cameraBob+=(bobTarget-state.cameraBob)*Math.min(1,dt*9);
  if(state.casting){state.castMeter+=state.castDir*dt*92;if(state.castMeter>=100){state.castMeter=100;state.castDir=-1}else if(state.castMeter<=0){state.castMeter=0;state.castDir=1}$('castNeedle').style.left=state.castMeter+'%'}if(state.cast&&!state.bite){state.castAnim=Math.min(1,state.castAnim+dt*1.8);state.castTimer=(state.castTimer||0)+dt;if(state.castTimer>=state.biteTimer)makeCatch()}if(state.catchRevealTimer>0){state.catchRevealTimer-=dt;if(state.catchRevealTimer<=0){$('catchReveal').style.display='none';stopRevealFishPreview()}}if(state.bite){state.fishPullTimer-=dt;if(state.fishPullTimer<=0){state.fishPulling=!state.fishPulling;state.fishPullTimer=state.fishPulling?.75+Math.random()*.7:1.25+Math.random()*1.5;if(state.fishPulling){state.rodKick=.18;toast('鱼正在冲刺！先松开收线，等它平静下来。')}}state.rodKick=Math.max(0,state.rodKick-dt*.8);if(state.reeling){state.reelAnim+=dt*13;let weightFactor=1+state.fish.weight*.16;let drain=(state.fishPulling?9:23)/weightFactor*(1+gearBonus('reel')+gearBonus('hook'));state.fishPower=Math.max(0,state.fishPower-dt*drain);state.lineTension=Math.min(100,state.lineTension+dt*(state.fishPulling?58+state.fish.weight*8:16+state.fish.weight*2.8)*(1-gearBonus('line')-gearBonus('glove')))}else{state.reelAnim=Math.max(0,state.reelAnim-dt*5);state.lineTension=Math.max(0,state.lineTension-dt*(state.fishPulling?25:52));state.fishPower=Math.min(state.fishPowerMax,state.fishPower+dt*(state.fishPulling?0.8:2.5))}let pct=state.fishPowerMax?state.fishPower/state.fishPowerMax*100:0;$('fishPowerFill').style.width=pct+'%';$('fishPowerFill').style.background=pct>60?'linear-gradient(90deg,#4ade80,#a3e635)':pct>25?'linear-gradient(90deg,#facc15,#fb923c)':'linear-gradient(90deg,#fb923c,#ef4444)';$('powerLabel').textContent='🐟 鱼力值：'+Math.ceil(state.fishPower)+' / '+state.fishPowerMax;$('biteText').textContent=(state.fishPulling?'⚠️ 大鱼正在冲刺！':'🐟 鱼暂时平静，可以收线！')+' · '+state.fish.weight.toFixed(2)+' kg';$('reelBig').textContent=state.fishPulling?'先松开！等鱼平静':'按住收线';$('lineMeterFill').style.left='calc('+state.lineTension+'% - 1px)';$('lineLabel').textContent='🧵 鱼线压力：'+Math.round(state.lineTension)+'%';if(state.lineTension<18){state.lowTensionTimer+=dt}else{state.lowTensionTimer=0}if(state.lineTension>=85)failFish('鱼线压力过高，鱼线断裂了！再试一次吧');else if(state.lowTensionTimer>=1.5)failFish('鱼线压力太低，鱼脱钩了！再试一次吧');else if(state.fishPower<=0)landFish();} }
 function drawWorld(){
  if(!renderer||!scene)return;
  const t=performance.now()*.001;
- camera.position.y=1.68+state.jumpHeight;
+ camera.position.y=1.68+state.jumpHeight+state.cameraBob;
+ camera.rotation.z+=(Math.sin(state.walkCycle)*state.moveBlend*(.006+state.sprintBlend*.006)-camera.rotation.z)*Math.min(1,.08);
  camera.rotation.y=cameraYaw;
  camera.rotation.x=cameraPitch;
  if(water){const p=water.geometry.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),z=p.getZ(i);p.setY(i,Math.sin(x*.22+t*1.2)*.035+Math.cos(z*.28+t)*.025)}p.needsUpdate=true;water.geometry.computeVertexNormals()}
  if(fishNpc){fishNpc.position.y=Math.sin(t*1.7)*.025;updateNpcInteraction()}
  aquariumFishMeshes.forEach((g,i)=>{const u=g.userData;g.position.x=u.baseX+Math.sin(t*u.speed+u.phase)*.38;g.position.y=u.baseY+Math.sin(t*2.2+u.phase)*.09;g.position.z=u.baseZ+Math.cos(t*u.speed*.8+u.phase)*.16;g.rotation.y=(Math.cos(t*u.speed+u.phase)>=0?0:Math.PI);g.children[1].rotation.y=Math.sin(t*9+u.phase)*.35;});
- if(rodGroup){const castSwing=state.cast?Math.sin(Math.PI*Math.max(0,Math.min(1,state.castAnim||0))):0;const liftSwing=state.liftingRod?Math.sin(Math.PI*.5*Math.max(0,Math.min(1,state.liftAnim||0))):0;rodGroup.rotation.z=state.rodSway+(state.reeling?Math.sin(t*22)*.035:0)-castSwing*.19+liftSwing*.11;rodGroup.rotation.x=(state.cast?-.2:0)+state.rodTilt-castSwing*.82-liftSwing*.98+(state.bite?state.rodKick+(state.fishPulling?Math.sin(t*18)*.045:0):0);rodGroup.rotation.y=Math.sin(state.walkCycle)*state.moveBlend*.035;rodGroup.position.y=-.48+Math.abs(Math.sin(state.walkCycle*2))*.018*state.moveBlend+castSwing*.12+liftSwing*.08;rodGroup.visible=true;}
+ if(rodGroup){const castSwing=state.cast?Math.sin(Math.PI*Math.max(0,Math.min(1,state.castAnim||0))):0;const liftSwing=state.liftingRod?Math.sin(Math.PI*.5*Math.max(0,Math.min(1,state.liftAnim||0))):0;rodGroup.rotation.z=state.rodSway+(state.reeling?Math.sin(t*13)*.018:0)-castSwing*.19+liftSwing*.11;rodGroup.rotation.x=(state.cast?-.2:0)+state.rodTilt-castSwing*.82-liftSwing*.98+(state.bite?state.rodKick+(state.fishPulling?Math.sin(t*11)*.035:0):0);rodGroup.rotation.y=Math.sin(state.walkCycle*.5)*state.moveBlend*(.012+state.sprintBlend*.012);rodGroup.position.y=-.48+state.cameraBob*.55+Math.abs(Math.sin(state.walkCycle*2))*.012*state.moveBlend+castSwing*.12+liftSwing*.08;rodGroup.visible=true;}
  if(lineMesh&&bobber){
  const active=state.cast||state.bite||state.liftingRod;
  lineMesh.visible=active;bobber.visible=active;
