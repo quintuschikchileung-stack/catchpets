@@ -26,9 +26,20 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 #lineLabel{font-weight:850;margin:9px 0 4px;color:#f8fafc}#lineMeter{height:14px;background:#334155;border:1px solid #94a3b8;border-radius:20px;overflow:hidden;margin:6px 0 10px}#lineMeterFill{height:100%;width:0%;background:#4ade80;border-radius:20px;transition:width .12s linear}#powerLabel{font-weight:850;margin:8px 0 4px;color:#f8fafc}#fishPower{height:14px;background:#334155;border:1px solid #94a3b8;border-radius:20px;overflow:hidden;margin:6px 0 10px}#fishPowerFill{height:100%;width:100%;background:linear-gradient(90deg,#4ade80,#facc15);border-radius:20px;transition:width .12s linear}@keyframes caughtFishWiggle{0%,100%{transform:translateX(0) rotate(0deg) translateY(0)}15%{transform:translateX(-17px) rotate(-13deg) translateY(-5px)}35%{transform:translateX(15px) rotate(12deg) translateY(2px)}55%{transform:translateX(-12px) rotate(-9deg) translateY(-4px)}75%{transform:translateX(9px) rotate(7deg) translateY(1px)}}.caught-fish{display:block;text-align:center;font-size:clamp(76px,18vw,112px);line-height:1.35;animation:caughtFishWiggle 1.05s ease-in-out infinite;filter:drop-shadow(0 8px 12px #0006);transform-origin:50% 65%}#tabs{display:flex;gap:6px;flex-wrap:wrap}#tabs button{flex:1;padding:9px 6px;font-size:12px}
 @media(max-width:799px){#catchPanel{bottom:158px;width:min(340px,calc(100vw - 24px));min-width:0}}
 @media(min-width:800px){#joystick{left:34px;bottom:35px;width:145px;height:145px}#stick{left:46px;top:46px}#actions{right:25px;bottom:28px;width:140px}#sonar{right:24px;top:100px;width:210px}#hint{left:24px;top:100px}}
+
+#musicControl{position:fixed;right:10px;top:72px;z-index:10;pointer-events:auto;display:flex;align-items:center;gap:8px;padding:8px 10px;background:#082f49eF;border:1px solid #ffffff40;border-radius:14px;box-shadow:0 6px 18px #001b2a55;backdrop-filter:blur(8px)}
+#musicToggle{width:38px;height:36px;padding:0;font-size:17px;display:grid;place-items:center}
+#musicSlider{width:clamp(76px,17vw,118px);accent-color:#67e8f9;cursor:pointer}
+#musicLabel{font-size:11px;color:#d8f3fa;min-width:28px;text-align:right}
+@media(min-width:800px){#musicControl{right:24px;top:82px}}
 </style></head>
 <body>
 <canvas id="world"></canvas>
+<div id="musicControl" aria-label="背景音乐控制">
+ <button id="musicToggle" type="button" aria-label="静音背景音乐" title="静音 / 开启音乐">🔊</button>
+ <input id="musicSlider" type="range" min="0" max="100" value="35" aria-label="背景音乐音量">
+ <span id="musicLabel">35%</span>
+</div>
 <div id="hud">
  <div id="top"><div class="panel"><div id="place">🏝️ 宁静海岸</div><div id="stats">3D 海岸村 · 第一人称探索</div></div><div class="panel"><div id="wallet">🪙 500</div><div id="boatLabel" class="sub">初级鱼竿</div></div></div>
  <div id="hint" class="panel">探索小型海岸地图：前方是木制码头，左侧小屋里住着 NPC 鱼商人。拖动画面转动视角；F 抛竿，按住 SPACE 收线。鱼钩必须落在水里才能开始钓鱼。</div>
@@ -44,6 +55,54 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 <script>
 (function(){
 const $=id=>document.getElementById(id),world=$('world');
+
+/* CatchPets original procedural island BGM + volume control */
+const musicUI={ctx:null,master:null,muted:false,volume:.35,timer:null,started:false};
+function initIslandMusic(){
+ if(musicUI.started)return;
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ const ctx=new AC(),master=ctx.createGain();master.gain.value=musicUI.muted?0:musicUI.volume;master.connect(ctx.destination);
+ musicUI.ctx=ctx;musicUI.master=master;musicUI.started=true;
+ const chords=[[261.63,329.63,392],[196,246.94,293.66],[220,261.63,329.63],[174.61,220,261.63]];
+ let bar=0;
+ function playBar(){
+  if(ctx.state==='suspended')return;
+  const now=ctx.currentTime,ch=chords[bar%4];
+  ch.forEach((f,i)=>{
+   const o=ctx.createOscillator(),g=ctx.createGain();
+   o.type='sine';o.frequency.value=f;
+   g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(.035,now+.22);g.gain.exponentialRampToValueAtTime(.0001,now+2.25);
+   o.connect(g);g.connect(master);o.start(now);o.stop(now+2.3);
+  });
+  const notes=[ch[0]*2,ch[1]*2,ch[2]*2,ch[1]*2];
+  notes.forEach((f,i)=>{
+   const when=now+i*.66,o=ctx.createOscillator(),g=ctx.createGain(),filter=ctx.createBiquadFilter();
+   o.type='triangle';o.frequency.value=f;filter.type='lowpass';filter.frequency.value=1700;
+   g.gain.setValueAtTime(.0001,when);g.gain.linearRampToValueAtTime(.025,when+.025);g.gain.exponentialRampToValueAtTime(.0001,when+.78);
+   o.connect(filter);filter.connect(g);g.connect(master);o.start(when);o.stop(when+.82);
+  });
+  bar++;
+ }
+ // Soft ocean wash from filtered looping noise.
+ const length=ctx.sampleRate*4,buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+ for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*.45;
+ const noise=ctx.createBufferSource(),lp=ctx.createBiquadFilter(),ng=ctx.createGain();
+ noise.buffer=buffer;noise.loop=true;lp.type='lowpass';lp.frequency.value=620;ng.gain.value=.035;
+ noise.connect(lp);lp.connect(ng);ng.connect(master);noise.start();
+ playBar();musicUI.timer=setInterval(playBar,4000);
+}
+function updateMusicUI(){
+ const btn=$('musicToggle'),slider=$('musicSlider'),label=$('musicLabel');
+ if(!btn||!slider||!label)return;
+ btn.textContent=musicUI.muted?'🔇':'🔊';btn.setAttribute('aria-label',musicUI.muted?'开启背景音乐':'静音背景音乐');
+ slider.value=Math.round(musicUI.volume*100);label.textContent=Math.round(musicUI.volume*100)+'%';
+ if(musicUI.master)musicUI.master.gain.setTargetAtTime(musicUI.muted?0:musicUI.volume,musicUI.ctx.currentTime,.06);
+}
+$('musicToggle').addEventListener('click',()=>{musicUI.muted=!musicUI.muted;initIslandMusic();if(musicUI.ctx&&musicUI.ctx.state==='suspended')musicUI.ctx.resume();updateMusicUI()});
+$('musicSlider').addEventListener('input',e=>{musicUI.volume=Number(e.target.value)/100;if(musicUI.volume>0)musicUI.muted=false;initIslandMusic();if(musicUI.ctx&&musicUI.ctx.state==='suspended')musicUI.ctx.resume();updateMusicUI()});
+const startMusicOnce=()=>{initIslandMusic();if(musicUI.ctx&&musicUI.ctx.state==='suspended')musicUI.ctx.resume();window.removeEventListener('pointerdown',startMusicOnce);window.removeEventListener('keydown',startMusicOnce)};
+window.addEventListener('pointerdown',startMusicOnce,{once:true});window.addEventListener('keydown',startMusicOnce,{once:true});updateMusicUI();
+
 const THREE=window.THREE;
 let W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
 let renderer,scene,camera,clock3d,water,waterMat,fishNpc,rodGroup,lineMesh,bobber,aquarium3DGroup,aquariumFishMeshes=[];let cameraYaw=0,cameraPitch=-.12,dragLook=null,lastCastPoint=null;
