@@ -111,6 +111,13 @@ function init3D(){
  const rod=cylinder(rodGroup,.03,.12,-.02,.025,.045,1.25,rodMat,10);rod.rotation.x=-.3;rod.rotation.z=-.22;rod.position.set(.02,.12,-.15);
  cylinder(rodGroup,.03,-.25,-.02,.065,.065,.32,gold,12).rotation.x=-.3;
  const reel=cylinder(rodGroup,.02,-.05,.02,.13,.13,.08,mat('#aebbc2'),16);reel.rotation.x=Math.PI/2;
+ // visible right hand gripping the rod handle
+ const handGroup=new THREE.Group();rodGroup.add(handGroup);
+ const skinHand=mat('#d9a47e'),sleeve=mat('#315b68');
+ const cuff=cylinder(handGroup,.025,-.39,-.16,.085,.09,.19,sleeve,12);cuff.rotation.x=-.25;
+ const palm=new THREE.Mesh(new THREE.SphereGeometry(.105,14,12),skinHand);palm.position.set(.025,-.205,-.16);palm.scale.set(1,.82,1.05);handGroup.add(palm);
+ const thumb=new THREE.Mesh(new THREE.SphereGeometry(.052,12,10),skinHand);thumb.position.set(-.065,-.19,-.22);thumb.scale.set(1,.8,1.35);thumb.rotation.z=-.55;handGroup.add(thumb);
+ for(let i=0;i<3;i++){const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.085,3,8),skinHand);finger.position.set(.075+i*.006,-.23,-.095+i*.055);finger.rotation.x=1.15;finger.rotation.z=-.12;handGroup.add(finger)}
  lineMesh=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(.02,.7,-.8),new THREE.Vector3(0,-.2,-3)]),new THREE.LineBasicMaterial({color:'#eafaff'}));rodGroup.add(lineMesh);
  const hookGroup=new THREE.Group();bobber=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),mat('#f36d62'));bobber.position.set(0,-.25,-3);hookGroup.add(bobber);rodGroup.add(hookGroup);
  // little floating marker lights near the pier
@@ -118,7 +125,7 @@ function init3D(){
  resize();
 }
 init3D();
-const state={x:0,y:0,angle:0,castAnim:0,reelAnim:0,coins:500,boat:'小木船',speed:0,cast:false,bite:false,reeling:false,tension:28,fish:null,fishPower:0,fishPowerMax:0,lineTension:0,biteTimer:0,catchProgress:0,inventory:[],aquarium:[],listings:[],unlocked:1,rod:1,catchRevealTimer:0};
+const state={x:0,y:0,angle:0,castAnim:0,reelAnim:0,coins:500,boat:'小木船',speed:0,cast:false,bite:false,reeling:false,tension:28,fish:null,fishPower:0,fishPowerMax:0,lineTension:0,biteTimer:0,catchProgress:0,inventory:[],aquarium:[],listings:[],unlocked:1,rod:1,catchRevealTimer:0,walkCycle:0,moveBlend:0,rodSway:0,rodTilt:0};
 const species=[
  {name:'银鲭鱼',emoji:'🐟',rarity:'普通',base:90,weight:2,min:.7,max:3.2,color:'#cbd5e1'},
  {name:'蓝鳍鱼',emoji:'🐠',rarity:'少见',base:180,weight:3,min:1.2,max:5,color:'#38bdf8'},
@@ -181,14 +188,24 @@ addEventListener('keydown',e=>{
  if(e.code==='Space'){e.preventDefault();if(!spaceHeld){spaceHeld=true;if(state.bite)startReel();}}
  if(e.key.toLowerCase()==='f'){e.preventDefault();castLine()}
 });addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space'){e.preventDefault();spaceHeld=false;stopReel();}});window.addEventListener('blur',()=>{spaceHeld=false;stopReel()});
-let last=performance.now();function update(dt){let dx=joy.x,dy=joy.y;if(keys.w||keys.arrowup)dy-=1;if(keys.s||keys.arrowdown)dy+=1;if(keys.a||keys.arrowleft)dx-=1;if(keys.d||keys.arrowright)dx+=1;if(keys.e){openNpcMarket();keys.e=false;}let len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}let speed=95;const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
+let last=performance.now();function update(dt){let dx=joy.x,dy=joy.y;if(keys.w||keys.arrowup)dy-=1;if(keys.s||keys.arrowdown)dy+=1;if(keys.a||keys.arrowleft)dx-=1;if(keys.d||keys.arrowright)dx+=1;if(keys.e){openNpcMarket();keys.e=false;}let len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}let speed=3.4;const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
  const right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));
  const move=forward.clone().multiplyScalar(-dy).add(right.multiplyScalar(dx));
+ const walking=len>.08;
+ const walkTarget=walking?Math.min(1,len):0;
+ state.moveBlend+=(walkTarget-state.moveBlend)*Math.min(1,dt*7);
+ if(state.moveBlend>.015)state.walkCycle+=dt*(5.2+state.moveBlend*1.8);
  const nextX=THREE.MathUtils.clamp(camera.position.x+move.x*speed*dt,-13.5,13.5);
  const nextZ=THREE.MathUtils.clamp(camera.position.z+move.z*speed*dt,-14.5,13.5);
  const onPier=nextZ<4.5;
  if(!onPier||Math.abs(nextX)<=2.0){camera.position.x=nextX;camera.position.z=nextZ;}
- state.x=camera.position.x;state.y=camera.position.z-8;state.angle=cameraYaw;if(state.cast&&!state.bite){state.castAnim=Math.min(1,state.castAnim+dt*1.8);state.castTimer=(state.castTimer||0)+dt;if(state.castTimer>=state.biteTimer)makeCatch()}if(state.catchRevealTimer>0){state.catchRevealTimer-=dt;if(state.catchRevealTimer<=0)$('catchReveal').style.display='none'}if(state.bite){if(state.reeling){state.reelAnim+=dt*13;let weightFactor=1+state.fish.weight*.16;let drain=18/weightFactor;state.fishPower=Math.max(0,state.fishPower-dt*drain);state.lineTension=Math.min(100,state.lineTension+dt*(23+state.fish.weight*4.5))}else{state.reelAnim=Math.max(0,state.reelAnim-dt*5);state.lineTension=Math.max(0,state.lineTension-dt*32);state.fishPower=Math.min(state.fishPowerMax,state.fishPower+dt*2.2)}let pct=state.fishPowerMax?state.fishPower/state.fishPowerMax*100:0;$('fishPowerFill').style.width=pct+'%';$('fishPowerFill').style.background=pct>60?'linear-gradient(90deg,#4ade80,#a3e635)':pct>25?'linear-gradient(90deg,#facc15,#fb923c)':'linear-gradient(90deg,#fb923c,#ef4444)';$('powerLabel').textContent='🐟 鱼力值：'+Math.ceil(state.fishPower)+' / '+state.fishPowerMax;$('lineMeterFill').style.width=state.lineTension+'%';$('lineMeterFill').style.background=state.lineTension>75?'#ef4444':state.lineTension>45?'#facc15':'#4ade80';$('lineLabel').textContent='🧵 鱼线压力：'+Math.round(state.lineTension)+'%';if(state.lineTension>=100)failFish();else if(state.fishPower<=0)landFish();} }
+ state.x=camera.position.x;state.y=camera.position.z-8;state.angle=cameraYaw;
+ const gait=state.moveBlend;
+ const targetSway=Math.sin(state.walkCycle)*gait*.105;
+ const targetTilt=Math.cos(state.walkCycle*2)*gait*.045;
+ state.rodSway+=(targetSway-state.rodSway)*Math.min(1,dt*5.5);
+ state.rodTilt+=(targetTilt-state.rodTilt)*Math.min(1,dt*5.5);
+ if(state.cast&&!state.bite){state.castAnim=Math.min(1,state.castAnim+dt*1.8);state.castTimer=(state.castTimer||0)+dt;if(state.castTimer>=state.biteTimer)makeCatch()}if(state.catchRevealTimer>0){state.catchRevealTimer-=dt;if(state.catchRevealTimer<=0)$('catchReveal').style.display='none'}if(state.bite){if(state.reeling){state.reelAnim+=dt*13;let weightFactor=1+state.fish.weight*.16;let drain=18/weightFactor;state.fishPower=Math.max(0,state.fishPower-dt*drain);state.lineTension=Math.min(100,state.lineTension+dt*(23+state.fish.weight*4.5))}else{state.reelAnim=Math.max(0,state.reelAnim-dt*5);state.lineTension=Math.max(0,state.lineTension-dt*32);state.fishPower=Math.min(state.fishPowerMax,state.fishPower+dt*2.2)}let pct=state.fishPowerMax?state.fishPower/state.fishPowerMax*100:0;$('fishPowerFill').style.width=pct+'%';$('fishPowerFill').style.background=pct>60?'linear-gradient(90deg,#4ade80,#a3e635)':pct>25?'linear-gradient(90deg,#facc15,#fb923c)':'linear-gradient(90deg,#fb923c,#ef4444)';$('powerLabel').textContent='🐟 鱼力值：'+Math.ceil(state.fishPower)+' / '+state.fishPowerMax;$('lineMeterFill').style.width=state.lineTension+'%';$('lineMeterFill').style.background=state.lineTension>75?'#ef4444':state.lineTension>45?'#facc15':'#4ade80';$('lineLabel').textContent='🧵 鱼线压力：'+Math.round(state.lineTension)+'%';if(state.lineTension>=100)failFish();else if(state.fishPower<=0)landFish();} }
 function drawWorld(){
  if(!renderer||!scene)return;
  const t=performance.now()*.001;
@@ -197,7 +214,7 @@ function drawWorld(){
  camera.rotation.x=cameraPitch;
  if(water){const p=water.geometry.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),z=p.getZ(i);p.setY(i,Math.sin(x*.22+t*1.2)*.035+Math.cos(z*.28+t)*.025)}p.needsUpdate=true;water.geometry.computeVertexNormals()}
  if(fishNpc){fishNpc.position.y=Math.sin(t*1.7)*.025}
- if(rodGroup){rodGroup.rotation.z=state.reeling?Math.sin(t*22)*.035:Math.sin(t*1.8)*.008;rodGroup.rotation.x=state.cast?-.2:0}
+ if(rodGroup){rodGroup.rotation.z=state.rodSway+(state.reeling?Math.sin(t*22)*.035:0);rodGroup.rotation.x=(state.cast?-.2:0)+state.rodTilt;rodGroup.rotation.y=Math.sin(state.walkCycle)*state.moveBlend*.035;rodGroup.position.y=-.48+Math.abs(Math.sin(state.walkCycle*2))*.018*state.moveBlend;}
  if(lineMesh&&bobber){
  const end=lastCastPoint?camera.worldToLocal(lastCastPoint.clone()):new THREE.Vector3(0,-.25,-3);
  const points=[new THREE.Vector3(.02,.7,-.8),new THREE.Vector3(0,.1,-1.5),end];
