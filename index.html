@@ -167,17 +167,20 @@ async function loadCoastalModels(){
    rocks:'https://www.innerscene.com/api/library/rock-cluster-73a584dd/download'
   };
   const load=async key=>{const gltf=await loader.loadAsync(assets[key]);const root=gltf.scene;addModelShadows(root);return root};
-  const [palmBase,oakBase,rockBase]=await Promise.all([load('palm'),load('oak'),load('rocks')]);
+  const loaded=await Promise.allSettled([load('palm'),load('oak'),load('rocks')]);
+  const [palmBase,oakBase,rockBase]=loaded.map(r=>r.status==='fulfilled'?r.value:null);
+  loaded.forEach((r,i)=>{if(r.status==='rejected')console.warn('Optional scene asset failed:',Object.keys(assets)[i],r.reason)});
+  if(!palmBase&&!oakBase&&!rockBase)throw new Error('No external GLB assets could be loaded');
   function placeModel(base,x,z,height,rotation=0){
    const root=base.clone(true);const bounds=new THREE.Box3().setFromObject(root);const size=bounds.getSize(new THREE.Vector3());
    const factor=height/Math.max(.001,size.y);root.scale.multiplyScalar(factor);
    const scaled=new THREE.Box3().setFromObject(root);const center=scaled.getCenter(new THREE.Vector3());
    root.position.set(x-center.x,-scaled.min.y,z-center.z);root.rotation.y=rotation;scene.add(root);return root;
   }
-  [[-12.2,4.1,5.7],[11.8,4.2,6.1],[-12.1,11.2,5.2],[12.1,11.8,5.5],[8.6,13.7,4.6]].forEach((p,i)=>{if(landPropOK(p[0],p[1]))placeModel(palmBase,p[0],p[1],p[2],i*.73)});
-  [[-9.5,6.2,4.8],[-10.2,10.1,4.4],[9.2,7.2,4.6],[10.3,10.5,4.9],[-4.7,12.4,4.3],[4.8,12.8,4.5]].forEach((p,i)=>{if(landPropOK(p[0],p[1]))placeModel(oakBase,p[0],p[1],p[2],i*1.17)});
+  if(palmBase)[[-12.2,4.1,5.7],[11.8,4.2,6.1],[-12.1,11.2,5.2],[12.1,11.8,5.5],[8.6,13.7,4.6]].forEach((p,i)=>{if(landPropOK(p[0],p[1]))placeModel(palmBase,p[0],p[1],p[2],i*.73)});
+  if(oakBase)[[-9.5,6.2,4.8],[-10.2,10.1,4.4],[9.2,7.2,4.6],[10.3,10.5,4.9],[-4.7,12.4,4.3],[4.8,12.8,4.5]].forEach((p,i)=>{if(landPropOK(p[0],p[1]))placeModel(oakBase,p[0],p[1],p[2],i*1.17)});
   const rockSpots=[[-13.4,-.7,.75],[-12.2,-1.25,.62],[-10.1,-1.55,.7],[-8.4,-.9,.62],[-7.4,.1,.58],[-13.1,1.1,.72],[-11.6,2.2,.66],[-8.3,2.8,.58],[13.1,-.65,.76],[11.7,-1.35,.64],[9.7,-1.45,.72],[8.2,-.7,.6],[7.3,.25,.58],[13.2,1.4,.7],[11.6,2.4,.68],[8.4,3.1,.6]];
-  rockSpots.forEach((p,i)=>{if(landPropOK(p[0],p[1])){const root=rockBase.clone(true);root.scale.setScalar(p[2]);root.position.set(p[0],0,p[1]);root.rotation.y=i*.83;scene.add(root)}});
+  if(rockBase)rockSpots.forEach((p,i)=>{if(landPropOK(p[0],p[1])){const root=rockBase.clone(true);root.scale.setScalar(p[2]);root.position.set(p[0],0,p[1]);root.rotation.y=i*.83;scene.add(root)}});
   console.info('CatchPets: high-detail CC0 GLB assets loaded', {palms:5,trees:6,rockClusters:rockSpots.length});
  }catch(err){console.error('CatchPets 3D asset loading failed:',err)}
 }
