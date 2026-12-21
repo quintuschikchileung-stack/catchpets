@@ -71,6 +71,8 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 .gearSlot .gearStars{max-width:88px}
 .fishinfo{min-width:0}
 .fishinfo .gearStars{max-width:112px;justify-items:start}
+
+.islandBuildTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}.islandBuildTabs button{padding:9px 4px;font-size:12px}.islandBuildCard{display:flex;align-items:center;gap:10px;padding:10px;margin:8px 0;border:1px solid #ffffff2b;border-radius:13px;background:#ffffff0c}.islandBuildPreview{width:62px;height:58px;flex:0 0 62px;border-radius:10px;background:linear-gradient(145deg,#b8eaf2,#327f9b);display:grid;place-items:center;font-size:30px}.islandBuildInfo{flex:1;min-width:0}.islandBuildInfo b{display:block}.islandBuildInfo small{display:block;color:#c1d7e3;font-size:11px;line-height:1.4}.islandBuildCard button{padding:8px 9px;font-size:11px;white-space:nowrap}.islandZone{padding:10px;border:1px solid #ffffff28;border-radius:12px;background:#ffffff0a;margin:8px 0}.islandZone.locked{opacity:.82}.islandBuildStats{display:flex;gap:7px;flex-wrap:wrap}.islandBuildStats span{background:#ffffff12;border-radius:20px;padding:5px 8px;font-size:11px;color:#d9edf5}
 </style></head>
 <body>
 <canvas id="world"></canvas>
@@ -88,7 +90,7 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 <div id="hint" class="panel">探索小型海岸地图：前方是木制码头，左侧小屋里住着 NPC 鱼商人。拖动画面转动视角；F 抛竿，按住 SPACE 收线。鱼钩必须落在水里才能开始钓鱼。</div>
 
  <div id="joystick"><div id="stick"></div></div>
- <div id="actions"><button id="marketBtn">🧑‍🌾 鱼商人</button><button id="fishDexBtn">📖 鱼类图鉴</button><button id="equipmentBtn">🎒 装备</button><button id="gachaBtn">🎁 幸运抽奖</button><button id="aquariumBtn">🐠 水族馆</button><button id="warehouseBtn">🎒 仓库</button><button id="cast">🎣 抛竿</button><button id="reel" style="display:none">收线！</button><div id="keyHint">拖动画面转动视角 · F 抛竿 · 咬钩后按住 SPACE 收线</div></div>
+ <div id="actions"><button id="marketBtn">🧑‍🌾 鱼商人</button><button id="fishDexBtn">📖 鱼类图鉴</button><button id="equipmentBtn">🎒 装备</button><button id="gachaBtn">🎁 幸运抽奖</button><button id="aquariumBtn">🐠 水族馆</button><button id="islandBuildBtn">🏝️ 岛屿建造</button><button id="warehouseBtn">🎒 仓库</button><button id="cast">🎣 抛竿</button><button id="reel" style="display:none">收线！</button><div id="keyHint">拖动画面转动视角 · F 抛竿 · 咬钩后按住 SPACE 收线</div></div>
 </div>
 <div id="castChallenge" aria-live="polite"><b>🎯 精准抛竿</b><div class="sub">指针进入金色区域时，再按一次 F / 抛竿！</div><div id="castTrack"><div id="castPerfect"></div><div id="castGood"></div><div id="castNeedle"></div></div><div id="castGrade">准备好了吗？</div></div>
 <div id="catchPanel"><b id="biteText">有鱼咬钩！</b><div class="sub">按住收线消耗鱼力值；鱼越重，鱼力值越高</div><div id="powerLabel">🐟 鱼力值：100</div><div id="fishPower"><div id="fishPowerFill"></div></div><div id="lineLabel">🧵 鱼线压力：0%</div><div id="lineMeter"><div id="lineMeterFill"></div></div><div class="sub">短暂收线消耗鱼力值；松开让鱼线缓冲。压力过高会断线！</div><button id="reelBig">按住收线</button></div>
@@ -452,6 +454,64 @@ function init3D(){
  resize();
 }
 init3D();
+
+/* Island expansion, functional buildings and 3D decorations. */
+const islandSaveKey='catchpets_island_build_v1';
+const islandCatalog={
+ aquarium:{name:'海滨水族馆',icon:'🐠',type:'building',price:18000,desc:'展示海洋收藏，提升岛屿发展度。',color:'#42a6b9'},
+ restaurant:{name:'海鲜餐厅',icon:'🍲',type:'building',price:14000,desc:'热闹的海边餐厅，后续可接入经营收益。',color:'#c87843'},
+ baitshop:{name:'鱼饵工坊',icon:'🪱',type:'building',price:10000,desc:'鱼饵生产建筑，后续可解锁制作功能。',color:'#8caa69'},
+ cabin:{name:'度假木屋',icon:'🏡',type:'building',price:12000,desc:'温馨的海岛小屋，增加岛屿繁荣度。',color:'#a9784e'},
+ lighthouse:{name:'海岸灯塔',icon:'🗼',type:'building',price:22000,desc:'标志性海岸建筑，未来可关联钓鱼区域。',color:'#e9e2c9'},
+ palm:{name:'棕榈树',icon:'🌴',type:'decor',price:900,desc:'热带岛屿装饰。',color:'#3d9562'},
+ flower:{name:'花坛',icon:'🌺',type:'decor',price:500,desc:'为岛屿增加色彩。',color:'#e58caa'},
+ lamp:{name:'海岸路灯',icon:'💡',type:'decor',price:1200,desc:'夜晚照亮岛屿道路。',color:'#eac56c'},
+ fountain:{name:'小型喷泉',icon:'⛲',type:'decor',price:2500,desc:'精致的庭院装饰。',color:'#6bc5d0'},
+ bench:{name:'木制长椅',icon:'🪑',type:'decor',price:800,desc:'适合休息的海边长椅。',color:'#9b704a'}
+};
+let islandSave={level:1,placed:[]};
+try{const v=JSON.parse(localStorage.getItem(islandSaveKey)||'null');if(v&&typeof v==='object'){islandSave.level=Math.max(1,Math.min(3,Number(v.level)||1));islandSave.placed=Array.isArray(v.placed)?v.placed.filter(p=>p&&islandCatalog[p.item]&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<12):[]}}catch(e){}
+let islandBuildGroup=new THREE.Group();scene.add(islandBuildGroup);
+const islandSlots=[{x:8.5,z:3.8},{x:11,z:3.8},{x:8.5,z:6.3},{x:11,z:6.3},{x:8.5,z:8.8},{x:11,z:8.8},{x:8.5,z:11.3},{x:11,z:11.3},{x:3.8,z:7.2},{x:6.3,z:7.2},{x:3.8,z:9.7},{x:6.3,z:9.7}];
+function saveIsland(){try{localStorage.setItem(islandSaveKey,JSON.stringify(islandSave))}catch(e){}}
+function islandMaterial(c,rough=.72){return new THREE.MeshStandardMaterial({color:c,roughness:rough})}
+function makeIslandObject(item){
+ const d=islandCatalog[item],g=new THREE.Group(),wood=islandMaterial('#805536'),lightWood=islandMaterial('#bd8b57'),roof=islandMaterial(d.color),glass=new THREE.MeshStandardMaterial({color:'#9de8f0',transparent:true,opacity:.42,roughness:.18});
+ if(d.type==='building'){
+  box(g,0,.18,0,1.9,.36,1.65,wood);box(g,0,1.05,0,1.55,1.45,1.3,islandMaterial('#d7b987'));
+  if(item==='restaurant'||item==='baitshop'||item==='cabin'){box(g,0,1.88,0,2.05,.28,1.8,roof);const r1=box(g,1,1.78,0,.12,.42,1.9,wood);r1.rotation.z=-.42;const r2=box(g,-1,1.78,0,.12,.42,1.9,wood);r2.rotation.z=.42}
+  else if(item==='aquarium'){box(g,0,1.05,.68,1.38,.95,.06,glass);box(g,0,1.56,0,1.95,.16,1.7,lightWood);for(const x of [-.7,.7])box(g,x,1.05,.68,.08,1.05,.08,wood)}
+  else{const tower=new THREE.Mesh(new THREE.CylinderGeometry(.45,.62,2.4,12),islandMaterial('#eee3ca'));tower.position.y=1.45;g.add(tower);const cap=new THREE.Mesh(new THREE.ConeGeometry(.58,.65,12),roof);cap.position.y=2.95;g.add(cap);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),new THREE.MeshBasicMaterial({color:'#ffe6a1'}));lamp.position.y=2.55;g.add(lamp)}
+  box(g,0,.95,.67,.52,.65,.035,glass);
+ }else if(item==='palm'){
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.11,.2,2.1,9),wood);trunk.position.y=1.05;trunk.rotation.z=-.12;g.add(trunk);
+  for(let i=0;i<7;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.22,1.65,7),islandMaterial('#328451'));leaf.position.set(Math.cos(i*Math.PI*2/7)*.58,2.12,Math.sin(i*Math.PI*2/7)*.58);leaf.rotation.z=-Math.cos(i*Math.PI*2/7)*.95;leaf.rotation.x=Math.sin(i*Math.PI*2/7)*.95;g.add(leaf)}
+ }else if(item==='flower'){
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.52,.58,.22,16),wood);base.position.y=.11;g.add(base);
+  for(let i=0;i<7;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.15,10,8),islandMaterial(i%2?'#f49ab5':'#f4d36b'));f.position.set(Math.cos(i*6.28/7)*.3,.4,Math.sin(i*6.28/7)*.3);g.add(f)}
+ }else if(item==='lamp'){
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,1.65,10),wood);pole.position.y=.82;g.add(pole);const head=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshStandardMaterial({color:'#ffe6a1',emissive:'#d99b38',emissiveIntensity:.45}));head.position.y=1.7;g.add(head)
+ }else if(item==='fountain'){
+  const basin=new THREE.Mesh(new THREE.CylinderGeometry(.72,.82,.3,20),islandMaterial('#b6c6c9'));basin.position.y=.16;g.add(basin);const waterF=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.12,20),new THREE.MeshStandardMaterial({color:'#50bfd5',transparent:true,opacity:.75}));waterF.position.y=.34;g.add(waterF);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,.65,12),lightWood);stem.position.y=.68;g.add(stem);const orb=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),new THREE.MeshStandardMaterial({color:'#80e5ef',emissive:'#2c9eae',emissiveIntensity:.3}));orb.position.y=1.08;g.add(orb)
+ }else{box(g,0,.38,0,1.15,.16,.38,wood);for(const x of [-.45,.45])for(const z of [-.12,.12])box(g,x,.18,z,.09,.38,.09,wood);box(g,0,.7,-.13,1.15,.12,.12,lightWood)}
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g;
+}
+function rebuildIslandObjects(){islandBuildGroup.clear();islandSave.placed.forEach(p=>{const pos=islandSlots[p.slot];if(!pos)return;const g=makeIslandObject(p.item);g.position.set(pos.x,0,pos.z);g.rotation.y=(p.rotation||0)*Math.PI/2;islandBuildGroup.add(g)})}
+function islandOpenSlots(){return islandSave.level===1?4:islandSave.level===2?8:12}
+function islandBuildHtml(tab='building'){
+ const used=new Set(islandSave.placed.map(p=>p.slot)),open=islandOpenSlots(),free=Array.from({length:open},(_,i)=>i).filter(i=>!used.has(i)).length,zoneCost={2:15000,3:35000};
+ let html='<div class="sub">扩建你的私人海岛。选择建筑或装饰后，系统会自动放到空地。当前版本提供基础建造与保存，后续可继续加入拖动摆放、移动和建筑升级。</div><div class="islandBuildStats"><span>🏝️ 岛屿 Lv.'+islandSave.level+'</span><span>🏗️ 已摆放 '+islandSave.placed.length+'</span><span>🟩 空位 '+free+'</span><span>🪙 '+Math.floor(state.coins).toLocaleString()+'</span></div>';
+ html+='<div class="islandBuildTabs"><button onclick="window.openIslandBuild(\'building\')">🏠 功能建筑</button><button onclick="window.openIslandBuild(\'decor\')">🌴 装饰</button><button onclick="window.openIslandBuild(\'expand\')">🗺️ 扩建土地</button></div>';
+ if(tab==='expand'){for(let lv=1;lv<=3;lv++){const active=islandSave.level>=lv,price=zoneCost[lv];html+='<div class="islandZone '+(active?'':'locked')+'"><b>'+(lv===1?'🏖️ 初始海岸':lv===2?'🌿 东侧花园':'⚓ 南侧港湾')+'</b><div class="sub">'+(lv===1?'开放 4 个建造位置':lv===2?'新增 4 个建造位置':'再新增 4 个建造位置')+'</div>'+(active?'<span class="price">已解锁</span>':'<button onclick="window.expandIsland('+lv+')" '+(islandSave.level!==lv-1?'disabled':'')+'>解锁 · '+price.toLocaleString()+' 金币</button>')+'</div>'}}
+ else{Object.keys(islandCatalog).filter(k=>islandCatalog[k].type===tab).forEach(k=>{const d=islandCatalog[k];html+='<div class="islandBuildCard"><div class="islandBuildPreview">'+d.icon+'</div><div class="islandBuildInfo"><b>'+d.name+'</b><small>'+d.desc+'</small><small class="price">🪙 '+d.price.toLocaleString()+'</small></div><button onclick="window.buyIslandItem(\''+k+'\')">建造</button></div>'})}
+ html+='<h2>岛屿布局</h2><div class="sub">已解锁 '+open+' / 12 个位置 · '+islandSave.placed.map(p=>islandCatalog[p.item].name).join('、')+'</div>';return html;
+}
+window.openIslandBuild=(tab='building')=>modal('🏝️ 岛屿建设中心',islandBuildHtml(tab));
+window.expandIsland=lv=>{const costs={2:15000,3:35000};if(lv!==islandSave.level+1||!costs[lv])return;if(state.coins<costs[lv]){toast('金币不足，无法扩建');return}state.coins-=costs[lv];money();islandSave.level=lv;saveIsland();rebuildIslandObjects();openIslandBuild('expand');toast('岛屿扩建成功！新增 4 个建造位置')};
+window.buyIslandItem=item=>{const d=islandCatalog[item];if(!d)return;const used=new Set(islandSave.placed.map(p=>p.slot)),slot=Array.from({length:islandOpenSlots()},(_,i)=>i).find(i=>!used.has(i));if(slot===undefined){toast('建造位置不足，请先扩建岛屿');return}if(state.coins<d.price){toast('金币不足');return}state.coins-=d.price;money();islandSave.placed.push({item,slot,rotation:0});saveIsland();rebuildIslandObjects();openIslandBuild(d.type);toast('建造完成：'+d.name)};
+$('islandBuildBtn').addEventListener('click',()=>openIslandBuild('building'));
+rebuildIslandObjects();
+
 const state={x:0,y:0,angle:0,castAnim:0,reelAnim:0,coins:100000,boat:'小木船',speed:0,cast:false,bite:false,reeling:false,tension:28,fish:null,fishPower:0,fishPowerMax:0,lineTension:0,biteTimer:0,catchProgress:0,inventory:[],aquarium:[],listings:[],unlocked:1,rod:1,catchRevealTimer:0,walkCycle:0,moveBlend:0,rodSway:0,rodTilt:0,jumpHeight:0,jumpVelocity:0,fishPullTimer:1.5,fishPulling:false,rodKick:0,casting:false,castMeter:0,castDir:1,castLuck:1};
 function makeAquariumFishMesh(f,index){
  // Five bespoke fish silhouettes inspired by the user's reference sheet.
