@@ -22,7 +22,7 @@
 <div id="loading">Creating your little world…</div>
 <div id="hud"><h1>Cartoon Creature World</h1><p>Prototype 0.1 · Explore freely</p></div>
 <div id="crosshair"></div>
-<div id="hint">WASD move · Shift run · Space jump · E ride pet · Drag mouse to rotate camera · Scroll to zoom</div>
+<div id="hint">WASD move · Shift run · Space jump · E ride pet · F attack · Drag mouse to rotate camera · Scroll to zoom</div>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
@@ -117,6 +117,19 @@ const armR=addMesh(player,new THREE.CapsuleGeometry(.2,.8,4,8),outfit,[.88,1.75,
 const legL=addMesh(player,new THREE.CapsuleGeometry(.23,.85,4,8),dark,[-.32,.55,0],[1,1,1]);
 const legR=addMesh(player,new THREE.CapsuleGeometry(.23,.85,4,8),dark,[.32,.55,0],[1,1,1]);
 player.position.set(0,groundHeight(0,0),0);
+
+const sword = new THREE.Group();
+const swordMetal = new THREE.MeshStandardMaterial({color:0xdce8f4,metalness:.72,roughness:.25});
+const swordGold = mat(0xe5b84f);
+addMesh(sword,new THREE.CylinderGeometry(.075,.09,.48,10),mat(0x765033),[0,-.35,0],[1,1,1]);
+addMesh(sword,new THREE.BoxGeometry(.62,.12,.16),swordGold,[0,-.04,0],[1,1,1]);
+addMesh(sword,new THREE.BoxGeometry(.17,1.45,.09),swordMetal,[0,.78,0],[1,1,1]);
+const swordTip=addMesh(sword,new THREE.ConeGeometry(.12,.32,4),swordMetal,[0,1.66,0],[1,1,1]);
+swordTip.rotation.z=Math.PI;
+sword.position.set(.98,1.72,.05);
+sword.rotation.z=-.22;
+player.add(sword);
+
 // Five creature prototypes
 const pets=[];
 function creature(name,color,accent,kind,x,z,size=1){
@@ -131,7 +144,13 @@ function creature(name,color,accent,kind,x,z,size=1){
   for(const ex of [-.65,.65])for(const ez of [-.7,.7])addMesh(group,new THREE.SphereGeometry(.27,10,8),accentMat,[ex,.35,ez],[.8,1.15,.8]);
   addMesh(group,new THREE.SphereGeometry(kind==='fox'?.62:.38,14,10),accentMat,[0,1.25,1.35],[.9,1,1.25]);
   group.position.set(x,groundHeight(x,z),z);group.scale.setScalar(size);
-  group.userData={home:new THREE.Vector3(x,groundHeight(x,z),z),phase:rand()*6.28,roamAt:0,target:null};pets.push(group);
+  const hpGroup=new THREE.Group();
+  const hpBack=addMesh(hpGroup,new THREE.BoxGeometry(1.9,.18,.08),mat(0x26343b),[0,0,0],[1,1,1],false);
+  const hpFillMat=mat(0x56df69);
+  const hpFill=addMesh(hpGroup,new THREE.BoxGeometry(1.72,.11,.1),hpFillMat,[-.86,0,.055],[1,1,1],false);
+  hpGroup.position.set(0,3.35,0);group.add(hpGroup);
+  group.userData={home:new THREE.Vector3(x,groundHeight(x,z),z),phase:rand()*6.28,roamAt:0,target:null,hp:100,maxHp:100,hpFill,hpFillMat,alive:true};
+  pets.push(group);
 }
 creature('Mossling',0x9bd17b,0xf2d27a,'bunny',-35,38,1.05);
 creature('Emberfox',0xf08c55,0xffd18b,'fox',64,-112,1.08);
@@ -141,15 +160,15 @@ creature('Duskdeer',0xb99acb,0xf2dca8,'deer',42,155,1.1);
 // Controls and camera
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();});
 addEventListener('keyup',e=>keys[e.code]=false);
-// Brawl Stars-style camera: approximately 50 degrees above the ground plane
-let yaw=0,pitch=0.873,distance=25,dragging=false,lastX=0,lastY=0;
+// Original third-person follow camera
+let yaw=0,pitch=0.48,distance=14,dragging=false,lastX=0,lastY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
 renderer.domElement.addEventListener('pointerup',()=>dragging=false);
-renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.006;pitch=Math.max(.78,Math.min(.96,pitch+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY;});
-addEventListener('wheel',e=>{distance=Math.max(17,Math.min(36,distance+e.deltaY*.018));},{passive:true});
-let vertical=0,grounded=true,walkPhase=0,interactPressed=false,mountedPet=null;
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.006;pitch=Math.max(.2,Math.min(1.1,pitch+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY;});
+addEventListener('wheel',e=>{distance=Math.max(8,Math.min(22,distance+e.deltaY*.018));},{passive:true});
+let vertical=0,grounded=true,walkPhase=0,interactPressed=false,mountedPet=null,attackPressed=false,attackCooldown=0,attackAnim=0;
 const hint=document.getElementById('hint');
-addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat)interactPressed=true;});
+addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat)interactPressed=true;if(e.code==='KeyF'&&!e.repeat)attackPressed=true;});
 function togglePetRide(){
   if(mountedPet){
     const pet=mountedPet;
@@ -161,13 +180,36 @@ function togglePetRide(){
     return;
   }
   let nearest=null,best=6.5;
-  for(const pet of pets){const d=Math.hypot(pet.position.x-player.position.x,pet.position.z-player.position.z);if(d<best){best=d;nearest=pet;}}
+  for(const pet of pets){if(!pet.userData.alive)continue;const d=Math.hypot(pet.position.x-player.position.x,pet.position.z-player.position.z);if(d<best){best=d;nearest=pet;}}
   if(nearest){mountedPet=nearest;nearest.userData.mounted=true;nearest.userData.target=null;player.visible=true;player.position.set(nearest.position.x,nearest.position.y+1.9*nearest.scale.y,nearest.position.z);player.rotation.y=nearest.rotation.y;vertical=0;grounded=true;hint.textContent='骑乘中 · WASD 控制宠物移动 · Shift 加速 · 按 E 下骑';}
   else{hint.textContent='附近没有宠物，走近宠物后按 E 骑乘';}
 }
 const clock=new THREE.Clock();
 function animate(){
   requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+  attackCooldown=Math.max(0,attackCooldown-dt);
+  if(attackAnim>0){attackAnim=Math.max(0,attackAnim-dt);sword.rotation.z=-.22-Math.sin((.28-attackAnim)/.28*Math.PI)*1.55;}else{sword.rotation.z=-.22;}
+  if(attackPressed){
+    attackPressed=false;
+    if(!mountedPet&&attackCooldown<=0){
+      attackCooldown=.55;attackAnim=.28;
+      const facing=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
+      let targetPet=null,bestDist=5.6;
+      for(const pet of pets){
+        if(!pet.userData.alive)continue;
+        const delta=pet.position.clone().sub(player.position);delta.y=0;
+        const d=delta.length();if(d>bestDist||d<.001)continue;
+        if(facing.dot(delta.normalize())>.12){bestDist=d;targetPet=pet;}
+      }
+      if(targetPet){
+        const u=targetPet.userData;u.hp=Math.max(0,u.hp-25);
+        const ratio=u.hp/u.maxHp;u.hpFill.scale.x=ratio;u.hpFill.position.x=-.86*(1-ratio);
+        u.hpFillMat.color.set(ratio>.5?0x56df69:ratio>.25?0xffc247:0xff5b55);
+        if(u.hp<=0){u.alive=false;u.target=null;targetPet.visible=false;hint.textContent='宠物被击败了！';}
+        else{hint.textContent='命中！宠物剩余生命：'+u.hp+'%';}
+      }else{hint.textContent='挥剑攻击 · 靠近宠物并面向它';}
+    }
+  }
   const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let move=new THREE.Vector3();
   if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);
   if(interactPressed){togglePetRide();interactPressed=false;}
@@ -202,7 +244,7 @@ function animate(){
   const offset=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(distance);
   camera.position.lerp(target.clone().add(offset),1-Math.pow(.001,dt));camera.lookAt(target);
   for(const pet of pets){
-    const u=pet.userData;u.phase+=dt;
+    const u=pet.userData;if(!u.alive)continue;u.phase+=dt;
     if(u.mounted){
       pet.position.y=groundHeight(pet.position.x,pet.position.z);
       continue;
