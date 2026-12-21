@@ -113,13 +113,22 @@ function init3D(){
  fishNpc=makeNpc();fishNpc.position.set(-.3,0,.15);hut.add(fishNpc);
  // small barrel and crates outside hut
  for(let i=0;i<2;i++){cylinder(scene,-8,.45,1+i*1.1,.42,.42,.9,wood,12);box(scene,-3.2,.3,-1.8+i*.75,.75,.6,.75,plank)}
- // first-person fishing rod anchored to camera
- rodGroup=new THREE.Group();camera.add(rodGroup);rodGroup.position.set(.58,-.43,-.92);rodGroup.scale.setScalar(1.22);
- const rodMat=mat('#263d4a'),gold=mat('#c99a5b');
- const rod=cylinder(rodGroup,.03,.12,-.02,.025,.045,1.25,rodMat,10);rod.rotation.x=-.3;rod.rotation.z=-.22;rod.position.set(.02,.12,-.15);
- cylinder(rodGroup,.03,-.25,-.02,.065,.065,.32,gold,12).rotation.x=-.3;
- const reel=cylinder(rodGroup,.02,-.05,.02,.13,.13,.08,mat('#aebbc2'),16);reel.rotation.x=Math.PI/2;
- // visible right hand gripping the rod handle
+ // first-person fishing rod: clearly visible diagonal rod, grip, reel and line guides
+ rodGroup=new THREE.Group();camera.add(rodGroup);rodGroup.position.set(.48,-.48,-.88);rodGroup.scale.setScalar(1.35);
+ const rodMat=mat('#263d4a'),gold=mat('#c99a5b'),metal=mat('#b8c7cf');
+ function rodSegment(a,b,r1,r2,material){const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b),d=vb.clone().sub(va);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),10),material);mesh.position.copy(va.add(vb).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());mesh.castShadow=true;rodGroup.add(mesh);return mesh}
+ // Handle sits in the visible hand; shaft rises diagonally toward the upper-right of the screen.
+ rodSegment([.015,-.31,-.12],[.09,.08,-.32],.055,.045,gold);
+ rodSegment([.09,.08,-.32],[.24,.56,-.62],.043,.025,rodMat);
+ rodSegment([.24,.56,-.62],[.39,1.02,-.94],.025,.012,metal);
+ // reel body and crank
+ const reel=cylinder(rodGroup,.045,-.13,-.12,.13,.13,.12,mat('#aebbc2'),16);reel.rotation.x=Math.PI/2;
+ const reelHub=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),gold);reelHub.position.set(.045,-.13,-.205);rodGroup.add(reelHub);
+ rodSegment([.16,-.12,-.18],[.27,-.12,-.2],.018,.018,metal);
+ const reelKnob=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),gold);reelKnob.position.set(.28,-.12,-.2);rodGroup.add(reelKnob);
+ // Small line guides along the rod shaft.
+ for(const p of [[.12,.17,-.39],[.25,.57,-.65],[.36,.91,-.88]]){const guide=new THREE.Mesh(new THREE.TorusGeometry(.035,.009,6,12),metal);guide.position.set(...p);guide.rotation.set(.35,0,-.28);rodGroup.add(guide)}
+ // visible right hand gripping the handle
  const handGroup=new THREE.Group();rodGroup.add(handGroup);
  const skinHand=mat('#d9a47e'),sleeve=mat('#315b68');
  const cuff=cylinder(handGroup,.025,-.39,-.16,.085,.09,.19,sleeve,12);cuff.rotation.x=-.25;
@@ -151,8 +160,9 @@ function rarityColor(r){return ({'普通':'#cbd5e1','少见':'#67e8f9','稀有':
 function valueOf(f){let s=species[f.kind],m=mutations[f.mutation];return Math.round(s.base*(f.weight/s.weight)*m.mult)}
 function fishCard(f,actions){let s=species[f.kind],m=mutations[f.mutation];return '<div class="fishcard"><div class="fishicon">'+s.emoji+m.emoji+'</div><div class="fishinfo"><b style="color:'+rarityColor(s.rarity)+'">'+s.name+' · '+m.name+'</b><small>'+s.rarity+' · '+f.weight.toFixed(2)+' kg</small></div><div class="price">'+valueOf(f)+' 🪙</div>'+actions+'</div>'}
 function sellFish(i){let f=state.inventory.splice(i,1)[0];let v=valueOf(f);state.coins+=v;money();openNpcMarket();toast('NPC 已收购：+'+v+' 金币')}
-function openInventory(){let html='<div class="sub">仓库记录你的鱼竿和所有钓获。鱼可以卖给 NPC、放进水族馆，或上架玩家市场。</div><h2>🎣 鱼竿</h2><div class="fishcard"><div class="fishicon">🎣</div><div class="fishinfo"><b>初级鱼竿</b><small>当前装备 · 基础收线速度</small></div><span class="price">Lv.'+state.rod+'</span></div><h2>🐟 我的鱼获（'+state.inventory.length+'）</h2>';if(!state.inventory.length)html+='<p class="sub">暂时没有鱼获。去岸边抛竿试试吧！</p>';state.inventory.forEach((f,i)=>{html+=fishCard(f,'<button onclick="tankFishUI('+i+')">放入水族馆</button> <button onclick="listFishUI('+i+')">上架玩家市场</button>')});modal('🎒 我的仓库',html)}
-window.tankFishUI=i=>{let f=state.inventory.splice(i,1)[0];state.aquarium.push(f);openInventory();toast('已放入水族馆收藏')};
+function openInventory(){let html='<div class="sub">仓库记录你的鱼竿和所有钓获。鱼可以卖给 NPC、放进水族馆，或上架玩家市场。</div><h2>🎣 鱼竿</h2><div class="fishcard"><div class="fishicon">🎣</div><div class="fishinfo"><b>初级鱼竿</b><small>当前装备 · 基础收线速度</small></div><span class="price">Lv.'+state.rod+'</span></div><h2>🐟 我的鱼获（'+state.inventory.length+'）</h2>';if(!state.inventory.length)html+='<p class="sub">暂时没有鱼获。去岸边抛竿试试吧！</p>';state.inventory.forEach((f,i)=>{html+=fishCard(f,'<button type="button" data-tank-fish="'+i+'">🐠 放入水族馆</button> <button onclick="listFishUI('+i+')">上架玩家市场</button>')});modal('🎒 我的仓库',html)}
+window.tankFishUI=i=>{i=Number(i);if(!Number.isInteger(i)||i<0||i>=state.inventory.length){toast('添加失败：找不到这条鱼');return}const f=state.inventory.splice(i,1)[0];state.aquarium.push(f);openInventory();toast('已放入水族馆收藏！当前收藏 '+state.aquarium.length+' 条')};
+$('sheetBody').addEventListener('click',e=>{const btn=e.target.closest('[data-tank-fish]');if(!btn)return;e.preventDefault();window.tankFishUI(btn.dataset.tankFish)});
 window.listFishUI=i=>{let f=state.inventory[i];let p=prompt('设置玩家市场售价（建议 NPC 收购价 '+valueOf(f)+' 金币）',String(Math.round(valueOf(f)*1.5)));if(!p)return;let price=Math.floor(Number(p));if(!Number.isFinite(price)||price<1){toast('请输入有效价格');return}state.listings.push({fish:f,price});state.inventory.splice(i,1);openInventory();toast('已上架到玩家市场（本地演示）')};
 function openNpcMarket(){let html='<div class="sub">岸边渔夫会按鱼的重量、稀有度和变异给出收购价。选择鱼即可立即出售。</div><div class="fishcard"><div class="fishicon">🧑‍🌾</div><div class="fishinfo"><b>老渔夫阿海</b><small>“今天收新鲜鱼，有好货就拿来吧！”</small></div></div><h2>收购清单</h2>';if(!state.inventory.length)html+='<p class="sub">你目前没有可以出售的鱼。先去钓几条吧！</p>';state.inventory.forEach((f,i)=>{html+=fishCard(f,'<button onclick="sellFishUI('+i+')">出售</button>')});html+='<div class="row"><button onclick="openPlayerMarket()">切换到玩家市场</button><button onclick="openInventory()">查看仓库</button></div>';modal('🧑‍🌾 NPC 收购市场',html)}
 window.sellFishUI=i=>sellFish(i);
@@ -223,7 +233,7 @@ function drawWorld(){
  camera.rotation.x=cameraPitch;
  if(water){const p=water.geometry.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),z=p.getZ(i);p.setY(i,Math.sin(x*.22+t*1.2)*.035+Math.cos(z*.28+t)*.025)}p.needsUpdate=true;water.geometry.computeVertexNormals()}
  if(fishNpc){fishNpc.position.y=Math.sin(t*1.7)*.025}
- if(rodGroup){rodGroup.rotation.z=state.rodSway+(state.reeling?Math.sin(t*22)*.035:0);rodGroup.rotation.x=(state.cast?-.2:0)+state.rodTilt;rodGroup.rotation.y=Math.sin(state.walkCycle)*state.moveBlend*.035;rodGroup.position.y=-.48+Math.abs(Math.sin(state.walkCycle*2))*.018*state.moveBlend;}
+ if(rodGroup){rodGroup.rotation.z=state.rodSway+(state.reeling?Math.sin(t*22)*.035:0);rodGroup.rotation.x=(state.cast?-.2:0)+state.rodTilt;rodGroup.rotation.y=Math.sin(state.walkCycle)*state.moveBlend*.035;rodGroup.position.y=-.48+Math.abs(Math.sin(state.walkCycle*2))*.018*state.moveBlend;rodGroup.visible=true;}
  if(lineMesh&&bobber){
  const end=lastCastPoint?camera.worldToLocal(lastCastPoint.clone()):new THREE.Vector3(0,-.25,-3);
  const points=[new THREE.Vector3(.02,.7,-.8),new THREE.Vector3(0,.1,-1.5),end];
