@@ -19,7 +19,7 @@ canvas{display:block;width:100%;height:100%}button{border:1px solid #ffffff35;bo
 #modal{position:fixed;inset:0;background:#021b2be0;display:none;place-items:center;z-index:5;padding:16px}
 #sheet{width:min(560px,100%);max-height:88vh;overflow:auto;background:#0c354d;border:1px solid #ffffff30;border-radius:20px;padding:18px;box-shadow:0 20px 60px #0008}
 h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-size:12px;color:#c1d7e3;line-height:1.5}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row button{flex:1}.fishcard{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #ffffff25;border-radius:13px;margin:8px 0;background:#ffffff0b}.fishicon{font-size:30px;width:42px;text-align:center}.fishinfo{flex:1;min-width:0}.fishinfo b{display:block}.fishinfo small{color:#c1d7e3}.price{color:#fde68a;font-weight:900}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row button{flex:1}.fishcard{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #ffffff25;border-radius:13px;margin:8px 0;background:#ffffff0b}.fishicon{font-size:30px;width:42px;text-align:center}.fishicon3d{width:76px;height:62px;flex:0 0 76px;overflow:hidden;border-radius:10px;background:linear-gradient(145deg,#b8eaf2,#327f9b)}.fishicon3d canvas{display:block;width:100%;height:100%}.fishinfo{flex:1;min-width:0}.fishinfo b{display:block}.fishinfo small{color:#c1d7e3}.price{color:#fde68a;font-weight:900}
 #toast{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);background:#082f49ee;padding:12px 18px;border:1px solid #67e8f9;border-radius:14px;z-index:8;display:none;text-align:center;font-weight:800;max-width:85%;pointer-events:none}#catchReveal{position:fixed;left:50%;top:48%;transform:translate(-50%,-50%);z-index:7;display:none;text-align:center;pointer-events:none;width:min(90vw,420px);color:white;text-shadow:0 3px 12px #002638,0 1px 3px #002638}#revealFish{width:min(78vw,320px);height:min(48vw,210px);min-height:150px;margin:0 auto;filter:drop-shadow(0 10px 14px #00304499);animation:revealCanvasFloat 2.4s ease-in-out infinite}#revealFish canvas{display:block;width:100%;height:100%}@keyframes revealCanvasFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}#revealInfo{font-size:15px;font-weight:850;line-height:1.65;margin-top:8px;animation:revealFade .35s ease-out}@keyframes fishRevealSwim{0%,100%{transform:translate(0,0) rotate(-5deg) scale(1)}25%{transform:translate(-12px,-8px) rotate(3deg) scale(1.035)}50%{transform:translate(10px,1px) rotate(7deg) scale(1)}75%{transform:translate(-5px,-4px) rotate(-2deg) scale(1.02)}}@keyframes revealFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}.aquariumUiFish{display:block;width:clamp(110px,27vw,154px);height:104px;flex:0 1 154px;animation:tankSwim 4.2s ease-in-out infinite}.aquariumUiFish canvas{display:block;width:100%;height:100%}.aquariumUiThumb{width:104px;height:78px;flex:0 0 104px;overflow:hidden;border-radius:10px;background:linear-gradient(145deg,#b8eaf2,#327f9b)}.aquariumUiThumb canvas{display:block;width:100%;height:100%}.tank-fish{display:inline-block;animation:tankSwim 4.2s ease-in-out infinite;transform-origin:center}.tank-fish:nth-child(2n){animation-delay:-1.4s}.tank-fish:nth-child(3n){animation-delay:-2.7s}@keyframes tankSwim{0%,100%{transform:translate(0,0) scaleX(1) rotate(-2deg)}25%{transform:translate(9px,-5px) scaleX(1) rotate(2deg)}50%{transform:translate(17px,2px) scaleX(-1) rotate(0deg)}75%{transform:translate(7px,5px) scaleX(-1) rotate(-2deg)}}.fisherman{filter:drop-shadow(0 4px 5px #253b2c66)}
 #castChallenge{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,calc(100vw - 36px));padding:18px 18px 14px;border-radius:18px;background:#082f49f2;border:1px solid #67e8f9;box-shadow:0 16px 45px #0008;z-index:6;text-align:center;display:none}#castChallenge b{font-size:20px}#castTrack{height:30px;position:relative;margin:18px 4px 10px;border-radius:18px;background:linear-gradient(90deg,#334155,#475569);border:1px solid #cbd5e1;overflow:hidden}#castGood{position:absolute;left:56%;width:22%;top:0;height:100%;background:#22c55e66}#castPerfect{position:absolute;left:64%;width:7%;top:0;height:100%;background:#facc15;border-left:1px solid #fef08a;border-right:1px solid #fef08a;box-shadow:0 0 12px #facc15}#castNeedle{position:absolute;left:0;top:-3px;height:34px;width:5px;border-radius:4px;background:white;box-shadow:0 0 8px white;transform:translateX(-50%)}#castGrade{font-weight:850;color:#fde68a;min-height:22px}#catchPanel{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(340px,calc(100vw - 300px));min-width:270px;background:#082f49ed;border:1px solid #fde68a;border-radius:16px;padding:12px;display:none;z-index:4;text-align:center}
 #tension{height:12px;background:#334155;border-radius:20px;overflow:hidden;margin:8px 0}#tensionFill{height:100%;width:30%;background:#4ade80}
@@ -56,11 +56,11 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 #gachaOrb{font-size:76px;display:inline-block;filter:drop-shadow(0 8px 12px #0007)}
 #gachaStage.rolling #gachaOrb{animation:gachaWobble .32s infinite alternate}
 @keyframes gachaWobble{from{transform:rotate(-13deg) scale(.92)}to{transform:rotate(13deg) scale(1.08)}}
-#gachaResult{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
-.gachaPrize{border:1px solid #ffffff30;border-radius:12px;background:#ffffff12;padding:12px 6px;animation:prizePop .35s both}
+#gachaResult{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:12px;align-items:stretch}
+.gachaPrize{border:1px solid #ffffff30;border-radius:12px;background:#ffffff12;padding:9px 5px;animation:prizePop .35s both;min-width:0;cursor:pointer;text-align:center}.gachaPrize canvas{display:block;width:100%;height:54px}.gachaPrize b{overflow-wrap:anywhere}
 .gachaPrize b{display:block;font-size:13px;margin-top:5px}.gachaPrize small{color:#d5e8ef;font-size:10px}
 @keyframes prizePop{from{opacity:0;transform:translateY(12px) scale(.85)}to{opacity:1;transform:none}}
-@media(max-width:600px){.gachaPools{gap:5px}.gachaPool{padding:9px 3px}.gachaPool b{font-size:11px}}
+@media(max-width:600px){#gachaResult{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.gachaPrize{padding:6px 3px}.gachaPrize canvas{height:42px}.gachaPrize b{font-size:10px!important}.gachaPrize small{font-size:8px!important}.gachaPools{gap:5px}.gachaPool{padding:9px 3px}.gachaPool b{font-size:11px}}
 .gearStars{display:flex;gap:2px;white-space:nowrap;line-height:1.1;margin:4px 0}.gearStars span{font-size:13px;color:#111827;text-shadow:0 0 1px #94a3b8}.gearStars span.lit{color:#facc15;text-shadow:0 0 5px #f59e0b99}.gearSlot .gearStars{justify-content:center}.fishinfo .gearStars{justify-content:flex-start}.gearGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.gearSlot{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;background:#ffffff0d;border:1px solid #ffffff30}.gearSlot.active{border:2px solid #fcd477;background:#23677a}.gearSlot span{font-size:25px}.gearSlot b{font-size:12px}.gearSlot small{font-size:10px;color:#c1d7e3;overflow-wrap:anywhere;text-align:center}@media(max-width:420px){.gearGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Compact seven-star row so it stays inside equipment cards on desktop and mobile. */
@@ -658,6 +658,22 @@ saveGear();
 let selectedGachaPool='rod',gachaBusy=false,selectedGearSlot='rod';
 function gearTier(slot){const item=gearSlots[slot].items.findIndex(x=>x[0]===state.equipped[slot]);return Math.max(0,item)}
 function gearBonus(slot){const name=state.equipped[slot],stars=state.gearStars[slot][name]||0;return gearTier(slot)*.08+stars*.025}
+function gearEffectText(slot,bonus){
+ const pct=Math.round(bonus*100);
+ const effects={glove:'收线时鱼线压力增长降低',reel:'收线消耗鱼力值的效率提高',bait:'遇到稀有鱼与特殊变异的机会提高',line:'收线时鱼线压力增长降低',rod:'精准抛竿的幸运加成提高',hook:'收线消耗鱼力值的效率提高'};
+ return effects[slot]+'；当前加成约 '+pct+'%。';
+}
+function gearItemBonus(slot,name){
+ const index=Math.max(0,gearSlots[slot].items.findIndex(x=>x[0]===name)),stars=state.gearStars[slot][name]||0;
+ return index*.08+stars*.025;
+}
+window.showGearDetails=(slot,name)=>{
+ if(!gearSlots[slot])return;
+ const data=gearSlots[slot].items.find(x=>x[0]===name);if(!data)return;
+ const bonus=gearItemBonus(slot,name),level=state.gearStars[slot][name]||0;
+ const equipped=state.equipped[slot]===name;
+ modal('装备属性 · '+name,'<div class="fishcard"><div class="fishicon">'+data[1]+'</div><div class="fishinfo"><b style="color:'+rarityColor(data[2])+'">'+name+'</b><small>'+gearSlots[slot].name+' · '+data[2]+'</small></div></div><h2>装备加成</h2><p>'+gearSlots[slot].desc+'</p><p><b>'+gearEffectText(slot,bonus)+'</b></p><p>品质基础加成：'+Math.round(Math.max(0,gearSlots[slot].items.findIndex(x=>x[0]===name))*.08*100)+'%　·　升星加成：'+Math.round(level*.025*100)+'%</p>'+gearStarHtml(slot,name)+(equipped?'<p class="price">当前已装备</p>':'<button onclick="equipGear(\''+slot+'\',\''+name+'\')">装备这件物品</button>'));
+};
 function gearStarHtml(slot,name){
  const level=Math.max(0,Math.min(7,state.gearStars[slot][name]||0));
  return '<div class="gearStars" aria-label="'+level+' / 7 星">'+Array.from({length:7},(_,i)=>'<span class="'+(i<level?'lit':'')+'">★</span>').join('')+'</div>';
@@ -684,13 +700,17 @@ function openEquipment(){
   const equipped=state.equipped[selectedGearSlot]===name,level=state.gearStars[selectedGearSlot][name]||0;
   const shards=state.gearShards[selectedGearSlot][name]||0,cost=gearUpgradeCost(level);
   const upgrade=level>=7?'<span class="price">已达最高 7 星</span>':'<button onclick="upgradeGear(\''+selectedGearSlot+'\',\''+name+'\')" '+(shards<cost?'disabled':'')+'>升星 · '+cost+' 碎片</button>';
-  return '<div class="fishcard"><div class="fishicon">'+data[1]+'</div><div class="fishinfo"><b style="color:'+rarityColor(data[2])+'">'+name+'</b>'+gearStarHtml(selectedGearSlot,name)+'<small>'+data[2]+' · 碎片 '+shards+(equipped?' · 当前佩戴':'')+'</small></div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">'+(equipped?'<span class="price">已装备</span>':'<button onclick="equipGear(\''+selectedGearSlot+'\',\''+name+'\')">佩戴</button>')+upgrade+'</div></div>';
+  return '<div class="fishcard"><div class="fishicon">'+data[1]+'</div><div class="fishinfo"><b style="color:'+rarityColor(data[2])+'">'+name+'</b>'+gearStarHtml(selectedGearSlot,name)+'<small>'+data[2]+' · 碎片 '+shards+' · 加成 '+Math.round(gearItemBonus(selectedGearSlot,name)*100)+'%'+(equipped?' · 当前佩戴':'')+'</small></div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button onclick="showGearDetails(\''+selectedGearSlot+'\',\''+name+'\')">查看加成</button>'+(equipped?'<span class="price">已装备</span>':'<button onclick="equipGear(\''+selectedGearSlot+'\',\''+name+'\')">佩戴</button>')+upgrade+'</div></div>';
  }).join('');
  modal('🎒 角色装备','<div class="sub">重复抽到已拥有的装备，会转化为该装备专属碎片。消耗碎片可以升星，最高 7 星；黑色星星代表未升级，黄色星星代表已升级。升星会增强装备效果。</div><div class="gearGrid">'+slots+'</div><h2>'+g.icon+' '+g.name+' · 当前：'+state.equipped[selectedGearSlot]+'</h2><div class="sub">'+g.desc+'。每件装备的碎片独立计算。</div>'+items);
 }
 window.openEquipment=openEquipment;
 window.selectGearSlot=k=>{if(!gearSlots[k])return;selectedGearSlot=k;openEquipment()};
 window.equipGear=(slot,name)=>{if(!gearSlots[slot]||!state.gearOwned[slot][name])return;state.equipped[slot]=name;saveGear();openEquipment();toast('已装备：'+name)};
+function gearResultCard(x){
+ const slot=x.slot,name=x.name,bonus=gearItemBonus(slot,name);
+ return '<button type="button" class="gachaPrize" onclick="showGearDetails(\''+slot+'\',\''+name+'\')"><div style="font-size:25px">'+x.icon+'</div><b style="color:'+rarityColor(x.rarity)+'">'+x.name+'</b><small>'+x.rarity+' · '+gearSlots[slot].name+'</small>'+(x.duplicate?'<div style="color:#fde68a;font-weight:900;margin-top:4px;font-size:10px">重复 +'+x.shards+' 碎片</div>':'<div style="color:#86efac;font-weight:900;margin-top:4px;font-size:10px">首次获得</div>')+'<small style="display:block;margin-top:4px">加成 '+Math.round(bonus*100)+'% · 点击查看</small></button>';
+}
 function gachaPoolHtml(key){const p=gearSlots[key];return '<button class="gachaPool '+(selectedGachaPool===key?'active':'')+'" onclick="selectGachaPool(\''+key+'\')"><span class="poolIcon">'+p.icon+'</span><b>'+p.name+'奖池</b><small>500 🪙 / 抽</small></button>'}
 function openGacha(){
  const p=gearSlots[selectedGachaPool],bag=state.gearOwned[selectedGachaPool];
@@ -729,7 +749,7 @@ window.startGacha=count=>{
  setTimeout(()=>{
   stage.classList.remove('rolling');$('gachaStageTitle').textContent='恭喜获得装备！';$('gachaStageSub').textContent='本次获得 '+results.length+' 件'+gearSlots[selectedGachaPool].name;
   $('gachaOrb').textContent='✨';
-  $('gachaResult').innerHTML=results.map(x=>'<div class="gachaPrize"><div style="font-size:32px">'+x.icon+'</div><b style="color:'+rarityColor(x.rarity)+'">'+x.name+'</b><small>'+x.rarity+' · '+gearSlots[x.slot].name+'</small>'+(x.duplicate?'<div style="color:#fde68a;font-weight:900;margin-top:6px">重复转化 +'+x.shards+' 碎片</div>':'<div style="color:#86efac;font-weight:900;margin-top:6px">首次获得</div>')+'</div>').join('');
+  $('gachaResult').innerHTML=results.map(gearResultCard).join('');
   $('gachaStageClose').style.display='block';
   $('gachaStageClose').onclick=()=>{$('gachaStage').classList.remove('show');gachaBusy=false;openGacha()};
  },1250);
@@ -743,9 +763,20 @@ $('closeModal').onclick=()=>$('modal').style.display='none';
 function money(){ $('wallet').textContent='🪙 '+Math.floor(state.coins).toLocaleString() }money();
 function rarityColor(r){return ({'普通':'#cbd5e1','少见':'#67e8f9','稀有':'#facc15','史诗':'#c4b5fd','传说':'#f0abfc'})[r]||'#fff'}
 function valueOf(f){let s=species[f.kind],m=mutations[f.mutation];return Math.round(s.base*(f.weight/s.weight)*m.mult)}
-function fishCard(f,actions){let s=species[f.kind],m=mutations[f.mutation];return '<div class="fishcard"><div class="fishicon">'+s.emoji+m.emoji+'</div><div class="fishinfo"><b style="color:'+rarityColor(s.rarity)+'">'+s.name+' · '+m.name+'</b><small>'+s.rarity+' · '+f.weight.toFixed(2)+' kg</small></div><div class="price">'+valueOf(f)+' 🪙</div>'+actions+'</div>'}
+function fishCard(f,actions){let s=species[f.kind],m=mutations[f.mutation],key='fishcard3d_'+Math.random().toString(36).slice(2);return '<div class="fishcard"><div class="fishicon3d" data-fish-card-preview="'+key+'" data-fish-kind="'+f.kind+'" data-fish-mutation="'+f.mutation+'"></div><div class="fishinfo"><b style="color:'+rarityColor(s.rarity)+'">'+s.name+' · '+m.name+'</b><small>'+s.rarity+' · '+f.weight.toFixed(2)+' kg</small></div><div class="price">'+valueOf(f)+' 🪙</div>'+actions+'</div>'}
+function renderFishCardPreviews(){
+ document.querySelectorAll('[data-fish-card-preview]').forEach(host=>{
+  if(host.dataset.rendered)return;host.dataset.rendered='1';
+  const f={kind:Number(host.dataset.fishKind)||0,mutation:Number(host.dataset.fishMutation)||0};
+  const w=Math.max(60,host.clientWidth||76),h=Math.max(48,host.clientHeight||62);
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,w/h,.1,20);cam.position.set(0,.04,3.8);cam.lookAt(0,0,0);
+  const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(w,h,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;host.appendChild(renderer.domElement);
+  sc.add(new THREE.HemisphereLight(0xe5f7ff,0x354653,2));const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(2,3,4);sc.add(key);const fill=new THREE.DirectionalLight(0x8bd9ff,.8);fill.position.set(-3,0,2);sc.add(fill);
+  const fish=makeAquariumFishMesh(f,0);fish.position.set(0,0,0);fish.scale.setScalar(1.05);fish.rotation.y=-.12;sc.add(fish);renderer.render(sc,cam);
+ });
+}
 function sellFish(i){let f=state.inventory.splice(i,1)[0];let v=valueOf(f);state.coins+=v;money();openNpcMarket();toast('NPC 已收购：+'+v+' 金币')}
-function openInventory(){let html='<div class="sub">仓库记录你的鱼竿和所有钓获。鱼可以卖给 NPC、放进水族馆，或上架玩家市场。</div><h2>🎣 鱼竿</h2><div class="fishcard"><div class="fishicon">🎣</div><div class="fishinfo"><b>初级鱼竿</b><small>当前装备 · 基础收线速度</small></div><span class="price">Lv.'+state.rod+'</span></div><h2>🐟 我的鱼获（'+state.inventory.length+'）</h2>';if(!state.inventory.length)html+='<p class="sub">暂时没有鱼获。去岸边抛竿试试吧！</p>';state.inventory.forEach((f,i)=>{html+=fishCard(f,'<button type="button" onclick="window.tankFishUI('+i+')">🐠 放入水族馆</button> <button type="button" onclick="listFishUI('+i+')">上架玩家市场</button>')});modal('🎒 我的仓库',html)}
+function openInventory(){let html='<div class="sub">仓库记录你的鱼竿和所有钓获。鱼可以卖给 NPC、放进水族馆，或上架玩家市场。</div><h2>🎣 鱼竿</h2><div class="fishcard"><div class="fishicon">🎣</div><div class="fishinfo"><b>初级鱼竿</b><small>当前装备 · 基础收线速度</small></div><span class="price">Lv.'+state.rod+'</span></div><h2>🐟 我的鱼获（'+state.inventory.length+'）</h2>';if(!state.inventory.length)html+='<p class="sub">暂时没有鱼获。去岸边抛竿试试吧！</p>';state.inventory.forEach((f,i)=>{html+=fishCard(f,'<button type="button" onclick="window.tankFishUI('+i+')">🐠 放入水族馆</button> <button type="button" onclick="listFishUI('+i+')">上架玩家市场</button>')});modal('🎒 我的仓库',html);renderFishCardPreviews()}
 window.openInventory=openInventory;
 window.tankFishUI=i=>{i=Number(i);if(!Number.isInteger(i)||i<0||i>=state.inventory.length){toast('添加失败：找不到这条鱼');return false}const f=state.inventory.splice(i,1)[0];state.aquarium.push(f);syncAquariumFish3D();openAquarium();toast('已成功放入水族馆！当前收藏 '+state.aquarium.length+' 条');return true};
 
