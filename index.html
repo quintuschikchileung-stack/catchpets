@@ -452,7 +452,7 @@ function init3D(){
  resize();
 }
 init3D();
-const state={x:0,y:0,angle:0,castAnim:0,reelAnim:0,coins:500,boat:'小木船',speed:0,cast:false,bite:false,reeling:false,tension:28,fish:null,fishPower:0,fishPowerMax:0,lineTension:0,biteTimer:0,catchProgress:0,inventory:[],aquarium:[],listings:[],unlocked:1,rod:1,catchRevealTimer:0,walkCycle:0,moveBlend:0,rodSway:0,rodTilt:0,jumpHeight:0,jumpVelocity:0,fishPullTimer:1.5,fishPulling:false,rodKick:0,casting:false,castMeter:0,castDir:1,castLuck:1};
+const state={x:0,y:0,angle:0,castAnim:0,reelAnim:0,coins:100000,boat:'小木船',speed:0,cast:false,bite:false,reeling:false,tension:28,fish:null,fishPower:0,fishPowerMax:0,lineTension:0,biteTimer:0,catchProgress:0,inventory:[],aquarium:[],listings:[],unlocked:1,rod:1,catchRevealTimer:0,walkCycle:0,moveBlend:0,rodSway:0,rodTilt:0,jumpHeight:0,jumpVelocity:0,fishPullTimer:1.5,fishPulling:false,rodKick:0,casting:false,castMeter:0,castDir:1,castLuck:1};
 function makeAquariumFishMesh(f,index){
  // Five bespoke fish silhouettes inspired by the user's reference sheet.
  const group=new THREE.Group(),kind=((f.kind||0)%5);
