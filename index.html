@@ -115,14 +115,51 @@ function mat(color,roughness=.85){return new THREE.MeshStandardMaterial({color,r
 function box(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function cylinder(parent,x,y,z,rt,rb,h,material,segments=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function makeNpc(){
- const g=new THREE.Group(),skin=mat('#e6b58b'),shirt=mat('#4f8b67'),pants=mat('#344b5b'),hat=mat('#c99a4f');
- cylinder(g,0,.82,0,.22,.24,.55,shirt);cylinder(g,0,.48,0,.13,.17,.18,mat('#e4c59b'));
- const head=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),skin);head.position.set(0,1.22,0);g.add(head);
- const brim=cylinder(g,0,1.4,0,.31,.31,.045,hat,20);const crown=cylinder(g,0,1.49,0,.18,.2,.16,hat,16);
- box(g,-.12,.25,0,.12,.42,.14,pants);box(g,.12,.25,0,.12,.42,.14,pants);
- const arm1=box(g,-.27,.91,0,.12,.43,.13,shirt);arm1.rotation.z=-.45;const arm2=box(g,.27,.91,0,.12,.43,.13,shirt);arm2.rotation.z=.45;
- const eyes=mat('#172b34');for(const x of [-.065,.065]){const e=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),eyes);e.position.set(x,1.24,.17);g.add(e)}
- g.position.set(0,0,0);g.userData.baseY=0;return g
+ const g=new THREE.Group();
+ const skin=mat('#e8b58c'),shirt=mat('#477e68'),shirtLight=mat('#6fa487'),pants=mat('#3e5260'),hat=mat('#c9954f'),hatDark=mat('#79512f'),leather=mat('#76503a'),boot=mat('#49372c'),dark=mat('#25343a'),white=mat('#fff1d9');
+ // boots and legs
+ for(const x of [-.15,.15]){
+  const leg=box(g,x,.34,0,.16,.48,.19,pants);
+  const shoe=box(g,x,.09,.075,.19,.16,.29,boot);shoe.rotation.x=-.08;
+ }
+ // rounded torso and shirt details
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.235,.36,6,12),shirt);torso.position.set(0,.91,0);g.add(torso);
+ const collar=box(g,0,1.19,.015,.22,.09,.22,shirtLight);
+ const apron=box(g,0,.82,.218,.29,.35,.035,leather);
+ box(g,0,.98,.24,.25,.045,.045,hat);
+ // neck and head
+ cylinder(g,0,1.24,0,.09,.1,.16,skin,12);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.235,20,16),skin);head.position.set(0,1.52,.015);head.scale.set(1,1.12,.92);g.add(head);
+ // ears
+ for(const x of [-.23,.23]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),skin);ear.position.set(x,1.51,0);g.add(ear)}
+ // hair, eyebrows, eyes and nose facing +Z
+ const hair=mat('#76543b');
+ const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.238,16,10,0,Math.PI*2,0,Math.PI*.48),hair);hairCap.position.set(0,1.64,.005);g.add(hairCap);
+ for(const x of [-.082,.082]){
+  const brow=box(g,x,1.57,.205,.07,.018,.025,hair);
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.026,10,8),dark);eye.position.set(x,1.525,.215);g.add(eye);
+  const glint=new THREE.Mesh(new THREE.SphereGeometry(.009,8,6),white);glint.position.set(x-.006,1.535,.236);g.add(glint);
+ }
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),skin);nose.position.set(0,1.47,.23);nose.scale.set(.8,.8,.7);g.add(nose);
+ // friendly moustache and beard
+ const beardMat=mat('#8b6548');
+ const beard=new THREE.Mesh(new THREE.SphereGeometry(.16,14,10),beardMat);beard.position.set(0,1.34,.16);beard.scale.set(1,.75,.55);g.add(beard);
+ for(const x of [-.065,.065]){const m=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),beardMat);m.position.set(x,1.43,.205);m.scale.set(1,.55,.55);g.add(m)}
+ // fisherman hat: broad brim, crown and band
+ cylinder(g,0,1.78,0,.34,.34,.055,hat,24);
+ cylinder(g,0,1.88,0,.205,.24,.19,hat,18);
+ cylinder(g,0,1.91,0,.212,.212,.045,hatDark,18);
+ const hatTop=new THREE.Mesh(new THREE.SphereGeometry(.205,16,8,0,Math.PI*2,0,Math.PI/2),hat);hatTop.position.set(0,1.97,0);g.add(hatTop);
+ // articulated sleeves, forearms and hands
+ for(const side of [-1,1]){
+  const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),shirt);shoulder.position.set(side*.245,1.08,0);g.add(shoulder);
+  const upper=box(g,side*.30,.94,.015,.15,.31,.16,shirt);upper.rotation.z=side*-.25;
+  const fore=box(g,side*.34,.75,.075,.13,.27,.13,shirtLight);fore.rotation.z=side*.18;
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),skin);hand.position.set(side*.35,.60,.11);g.add(hand);
+ }
+ // small fish emblem on apron
+ const badge=new THREE.Mesh(new THREE.SphereGeometry(.055,12,8),mat('#e8c36e'));badge.position.set(.10,.91,.25);badge.scale.set(1.35,.65,.25);g.add(badge);
+ g.userData.baseY=0;return g
 }
 function init3D(){
  if(!THREE){$('hint').textContent='3D 场景加载失败，请检查网络后刷新。';return}
@@ -184,6 +221,27 @@ function init3D(){
  const signFace=new THREE.Mesh(new THREE.PlaneGeometry(2.38,.61),new THREE.MeshBasicMaterial({map:signTexture}));
  signFace.position.set(0,3.02,2.292);hut.add(signFace);
  box(hut,-.95,3.55,2.05,.12,.5,.12,timber);box(hut,.95,3.55,2.05,.12,.5,.12,timber);
+ // Extra handcrafted shop details: roof fascia, timber braces, shelves and fish crates
+ box(hut,0,2.82,2.03,4.55,.16,.16,timber);
+ for(const side of [-1,1]){
+  const brace=box(hut,side*1.86,2.25,1.82,.13,.82,.13,hat);brace.rotation.z=side*.52;
+  box(hut,side*1.93,1.18,1.86,.12,1.95,.12,timber);
+ }
+ // layered roof-edge trim and visible wooden roof slats
+ for(const z of [-2.12,-1.35,-.58,.19,.96,1.73]){
+  const slat=box(hut,0,3.34,z,4.55,.055,.07,plank);slat.rotation.z=0;
+ }
+ // counter front panel and small framed display shelves
+ box(hut,0,.82,1.292,2.62,.55,.08,plank);
+ for(const x of [-1.18,1.18])box(hut,x,.82,1.345,.055,.48,.025,hat);
+ box(hut,0,.62,1.35,2.25,.045,.025,hat);
+ // hanging fishing net on the right interior wall
+ const netMat=new THREE.LineBasicMaterial({color:'#d8c39b',transparent:true,opacity:.8});
+ for(let k=0;k<6;k++){
+  const x=1.55+k*.075;
+  const pts=[new THREE.Vector3(x,1.25,0.12),new THREE.Vector3(x-.34,2.05,.12)];
+  hut.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),netMat));
+ }
  // warm interior lantern
  const lantern=cylinder(hut,1.55,2.15,.4,.12,.12,.35,mat('#f5c56b'));const lamp=new THREE.PointLight('#ffd58a',1.5,7);lamp.position.set(1.5,2.1,.4);hut.add(lamp);
  fishNpc=makeNpc();fishNpc.scale.setScalar(1.75);fishNpc.position.set(-.3,0,-.05);hut.add(fishNpc);
