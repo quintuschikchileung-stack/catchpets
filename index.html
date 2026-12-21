@@ -669,6 +669,7 @@ function gearItemBonus(slot,name){
 }
 window.showGearDetails=(slot,name)=>{
  if(!gearSlots[slot])return;
+ if($('gachaStage').classList.contains('show')){$('gachaStage').classList.remove('show');gachaBusy=false;}
  const data=gearSlots[slot].items.find(x=>x[0]===name);if(!data)return;
  const bonus=gearItemBonus(slot,name),level=state.gearStars[slot][name]||0;
  const equipped=state.equipped[slot]===name;
@@ -702,7 +703,7 @@ function openEquipment(){
   const upgrade=level>=7?'<span class="price">已达最高 7 星</span>':'<button onclick="upgradeGear(\''+selectedGearSlot+'\',\''+name+'\')" '+(shards<cost?'disabled':'')+'>升星 · '+cost+' 碎片</button>';
   return '<div class="fishcard"><div class="fishicon">'+data[1]+'</div><div class="fishinfo"><b style="color:'+rarityColor(data[2])+'">'+name+'</b>'+gearStarHtml(selectedGearSlot,name)+'<small>'+data[2]+' · 碎片 '+shards+' · 加成 '+Math.round(gearItemBonus(selectedGearSlot,name)*100)+'%'+(equipped?' · 当前佩戴':'')+'</small></div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button onclick="showGearDetails(\''+selectedGearSlot+'\',\''+name+'\')">查看加成</button>'+(equipped?'<span class="price">已装备</span>':'<button onclick="equipGear(\''+selectedGearSlot+'\',\''+name+'\')">佩戴</button>')+upgrade+'</div></div>';
  }).join('');
- modal('🎒 角色装备','<div class="sub">重复抽到已拥有的装备，会转化为该装备专属碎片。消耗碎片可以升星，最高 7 星；黑色星星代表未升级，黄色星星代表已升级。升星会增强装备效果。</div><div class="gearGrid">'+slots+'</div><h2>'+g.icon+' '+g.name+' · 当前：'+state.equipped[selectedGearSlot]+'</h2><div class="sub">'+g.desc+'。每件装备的碎片独立计算。</div>'+items);
+ modal('🎒 角色装备','<div class="sub">重复抽到已拥有的装备，会转化为该装备专属碎片。消耗碎片可以升星，最高 7 星；黑色星星代表未升级，黄色星星代表已升级。升星会增强装备效果。</div><div class="gearGrid">'+slots+'</div><h2>'+g.icon+' '+g.name+' · 当前：'+state.equipped[selectedGearSlot]+'</h2><div class="sub">'+g.desc+'。<b>当前装备加成：'+gearEffectText(selectedGearSlot,gearBonus(selectedGearSlot))+'</b> 每件装备的碎片独立计算。</div>'+items);
 }
 window.openEquipment=openEquipment;
 window.selectGearSlot=k=>{if(!gearSlots[k])return;selectedGearSlot=k;openEquipment()};
