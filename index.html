@@ -72,7 +72,7 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 <div id="hint" class="panel">探索小型海岸地图：前方是木制码头，左侧小屋里住着 NPC 鱼商人。拖动画面转动视角；F 抛竿，按住 SPACE 收线。鱼钩必须落在水里才能开始钓鱼。</div>
 
  <div id="joystick"><div id="stick"></div></div>
- <div id="actions"><button id="marketBtn">🧑‍🌾 鱼商人</button><button id="fishDexBtn">📖 鱼类图鉴</button><button id="gachaBtn">🎁 幸运抽奖</button><button id="aquariumBtn">🐠 水族馆</button><button id="warehouseBtn">🎒 仓库</button><button id="jumpBtn">⬆️ 跳跃</button><button id="cast">🎣 抛竿</button><button id="reel" style="display:none">收线！</button><div id="keyHint">拖动画面转动视角 · F 抛竿 · 咬钩后按住 SPACE 收线</div></div>
+ <div id="actions"><button id="marketBtn">🧑‍🌾 鱼商人</button><button id="fishDexBtn">📖 鱼类图鉴</button><button id="gachaBtn">🎁 幸运抽奖</button><button id="aquariumBtn">🐠 水族馆</button><button id="warehouseBtn">🎒 仓库</button><button id="cast">🎣 抛竿</button><button id="reel" style="display:none">收线！</button><div id="keyHint">拖动画面转动视角 · F 抛竿 · 咬钩后按住 SPACE 收线</div></div>
 </div>
 <div id="castChallenge" aria-live="polite"><b>🎯 精准抛竿</b><div class="sub">指针进入金色区域时，再按一次 F / 抛竿！</div><div id="castTrack"><div id="castPerfect"></div><div id="castGood"></div><div id="castNeedle"></div></div><div id="castGrade">准备好了吗？</div></div>
 <div id="catchPanel"><b id="biteText">有鱼咬钩！</b><div class="sub">按住收线消耗鱼力值；鱼越重，鱼力值越高</div><div id="powerLabel">🐟 鱼力值：100</div><div id="fishPower"><div id="fishPowerFill"></div></div><div id="lineLabel">🧵 鱼线压力：0%</div><div id="lineMeter"><div id="lineMeterFill"></div></div><div class="sub">短暂收线消耗鱼力值；松开让鱼线缓冲。压力过高会断线！</div><button id="reelBig">按住收线</button></div>
@@ -355,10 +355,10 @@ const mutations=[{name:'普通',mult:1,emoji:''},{name:'黄金',mult:3,emoji:'�
 const gachaPools={
  bait:{name:'鱼饵补给',icon:'🪱',desc:'提升发现稀有鱼的机会',items:[['普通蚯蚓','🪱','普通',5],['鲜虾鱼饵','🦐','少见',3],['黄金鱼饵','🌟','稀有',2],['深海诱饵','🪸','史诗',1]]},
  line:{name:'鱼线工坊',icon:'🧵',desc:'不同鱼线拥有不同耐久效果',items:[['基础鱼线','🧵','普通',5],['弹力鱼线','🪢','少见',3],['强化鱼线','🔹','稀有',2],['深海纤维线','💠','史诗',1]]},
- food:{name:'鱼干补给',icon:'🐟',desc:'收集鱼干，作为海岛伙伴的食物储备',items:[['普通鱼干','🐟','普通',5],['香烤鱼干','🍢','少见',3],['特制鱼干','✨','稀有',2],['黄金鱼干','👑','史诗',1]]}
+ rod:{name:'鱼竿工坊',icon:'🎣',desc:'收集不同鱼竿，提升钓鱼能力并解锁新的外观',items:[['竹制鱼竿','🎣','普通',5],['玻璃纤维鱼竿','🪄','少见',3],['碳纤维鱼竿','🎏','稀有',2],['黄金鱼竿','🌟','史诗',1]]}
 };
-state.gachaBag={bait:{},line:{},food:{}};
-state.gachaPity={bait:0,line:0,food:0};
+state.gachaBag={bait:{},line:{},rod:{}};
+state.gachaPity={bait:0,line:0,rod:0};
 let selectedGachaPool='bait',gachaBusy=false;
 function gachaPoolHtml(key){const p=gachaPools[key];return '<button class="gachaPool '+(selectedGachaPool===key?'active':'')+'" onclick="selectGachaPool(\''+key+'\')"><span class="poolIcon">'+p.icon+'</span><b>'+p.name+'</b><small>500 🪙 / 抽</small></button>'}
 function openGacha(){
@@ -436,7 +436,7 @@ function updateNpcInteraction(){
 }
 function makeCatch(){let chosen=fish[Math.floor(Math.random()*fish.length)];let s=species[chosen.kind];let weight=s.min+Math.pow(Math.random(),2.4)*(s.max-s.min);let mut=0,r=Math.random(),luck=state.castLuck||1;if(r<.012*luck)mut=3;else if(r<.045*luck)mut=2;else if(r<.12*luck)mut=1;state.fish={kind:chosen.kind,weight:weight,mutation:mut};state.bite=true;state.biteTimer=0;state.fishPowerMax=Math.round(35+weight*18);state.fishPower=state.fishPowerMax;state.lineTension=0;state.catchProgress=0;state.fishPullTimer=1.2+Math.random()*1.8;state.fishPulling=false;state.rodKick=0;$('lineLabel').textContent='🧵 鱼线压力：0%';$('lineMeterFill').style.width='0%';$('catchPanel').style.display='block';$('biteText').textContent='🐟 有鱼咬钩！ · '+weight.toFixed(2)+' kg';$('powerLabel').textContent='🐟 鱼力值：'+state.fishPower+' / '+state.fishPowerMax;$('fishPowerFill').style.width='100%';$('cast').style.display='none';$('reel').style.display='block';toast('有鱼咬钩了！鱼的身份尚未揭晓')}
 $('cast').onclick=castLine;
-$('jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(!state.bite&&state.jumpHeight<=.001)state.jumpVelocity=5.2;});
+
 function getWaterCastPoint(){
  if(!camera)return null;
  const dir=new THREE.Vector3();camera.getWorldDirection(dir);
