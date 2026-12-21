@@ -161,7 +161,7 @@ function togglePetRide(){
   }
   let nearest=null,best=6.5;
   for(const pet of pets){const d=Math.hypot(pet.position.x-player.position.x,pet.position.z-player.position.z);if(d<best){best=d;nearest=pet;}}
-  if(nearest){mountedPet=nearest;nearest.userData.mounted=true;nearest.userData.target=null;player.visible=true;vertical=0;grounded=true;hint.textContent='骑乘中 · WASD 控制宠物移动 · Shift 加速 · 按 E 下骑';}
+  if(nearest){mountedPet=nearest;nearest.userData.mounted=true;nearest.userData.target=null;player.visible=true;player.position.set(nearest.position.x,nearest.position.y+1.9*nearest.scale.y,nearest.position.z);player.rotation.y=nearest.rotation.y;vertical=0;grounded=true;hint.textContent='骑乘中 · WASD 控制宠物移动 · Shift 加速 · 按 E 下骑';}
   else{hint.textContent='附近没有宠物，走近宠物后按 E 骑乘';}
 }
 const clock=new THREE.Clock();
