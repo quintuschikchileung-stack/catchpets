@@ -1,126 +1,87 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>3v3 Arena — Prototype</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#073b59"><title>海钓日记 · Fishing Demo</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111827;color:#f8fafc;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
-canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}
-.panel{background:#111827d9;border:1px solid #ffffff25;border-radius:14px;padding:12px 15px;backdrop-filter:blur(10px);box-shadow:0 8px 30px #0003}
-#top{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;white-space:nowrap}
-.score{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}.blue{color:#60a5fa}.red{color:#fb7185}.muted{color:#aab7ca;font-size:12px}
-#status{position:absolute;left:16px;top:14px;min-width:180px}
-#health{height:10px;background:#334155;border-radius:20px;overflow:hidden;margin-top:8px;width:210px}
-#hpfill{height:100%;width:100%;background:#4ade80;transition:width .15s}
-#shieldbar{height:5px;background:#334155;border-radius:20px;overflow:hidden;margin-top:4px;width:210px}
-#shieldfill{height:100%;width:0;background:#38bdf8}
-#right{position:absolute;right:16px;top:14px;text-align:right}
-#bottom{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:end}
-.slot{min-width:74px;text-align:center}.slot b{display:block;font-size:15px}.slot small{color:#b9c6d8;font-size:10px}
-#hint{position:absolute;bottom:112px;left:50%;transform:translateX(-50%);text-align:center;color:#e2e8f0;text-shadow:0 2px 8px #000;font-size:12px;white-space:nowrap}
-#overlay{position:fixed;inset:0;display:grid;place-items:center;background:#07111de8;z-index:5}
-#card{width:min(560px,92vw);max-height:88vh;overflow:auto;background:#172235;border:1px solid #ffffff25;border-radius:20px;padding:24px;box-shadow:0 24px 80px #0008}
-h1{font-size:28px;margin:0 0 6px}h2{font-size:18px;margin:18px 0 8px}.sub{color:#a9b8cc;font-size:13px;line-height:1.6}
-button{border:1px solid #ffffff2a;background:#263852;color:#fff;padding:10px 13px;border-radius:10px;font-weight:700;cursor:pointer}
-button:hover{background:#365174}button.primary{background:#2563eb;border-color:#60a5fa}button:disabled{opacity:.4;cursor:not-allowed}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.choice{flex:1;min-width:130px;text-align:left}.choice.active{outline:2px solid #60a5fa;background:#1d4e89}
-#message{font-size:14px;color:#dbeafe;margin-top:12px;min-height:22px}
-@media(max-width:650px){#top{top:8px}.score{font-size:18px}#status{top:65px}#right{top:65px}#hint{white-space:normal;width:90%;bottom:115px}#bottom{width:96%;justify-content:center}.slot{min-width:55px;padding:8px 5px!important}.slot small{font-size:9px}}
-</style>
-</head>
+:root{--navy:#082f49;--panel:#082f49eF;--cyan:#67e8f9;--gold:#facc15;--muted:#c5dce7}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#075985;color:#f8fafc;font-family:Inter,system-ui,-apple-system,"PingFang SC",sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%}button{border:1px solid #ffffff35;border-radius:13px;background:#164e63;color:white;padding:11px 14px;font-weight:800;font-size:14px;box-shadow:0 4px 14px #001b2a55}button:active{transform:scale(.97);background:#0e7490}button:disabled{opacity:.4}
+#hud{position:fixed;inset:0;pointer-events:none}.panel{background:var(--panel);border:1px solid #ffffff2b;border-radius:15px;padding:10px 13px;box-shadow:0 8px 24px #001b2a44;backdrop-filter:blur(8px)}
+#top{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}#wallet{font-weight:900;color:#fde68a}#place{font-weight:900}#stats{font-size:11px;color:var(--muted);margin-top:3px}
+#sonar{position:absolute;right:10px;top:90px;width:min(43vw,190px);pointer-events:auto}#sonar canvas{width:100%;height:auto;aspect-ratio:1;border-radius:50%;background:#062c40;border:2px solid #67e8f9}
+#sonarTitle{font-size:11px;letter-spacing:1px;color:#a5f3fc;margin-bottom:5px}
+#hint{position:absolute;top:90px;left:10px;max-width:45%;font-size:12px;line-height:1.45;color:#e0f2fe}
+#actions{position:absolute;right:12px;bottom:18px;display:flex;flex-direction:column;gap:9px;align-items:stretch;pointer-events:auto;width:118px}
+#actions button{min-height:48px}#cast{background:#0e7490;border-color:#67e8f9;font-size:16px}#reel{background:#a16207;border-color:#fde68a}
+#joystick{position:absolute;left:18px;bottom:28px;width:122px;height:122px;border-radius:50%;background:#082f4980;border:2px solid #bae6fd66;pointer-events:auto;touch-action:none}
+#stick{position:absolute;width:48px;height:48px;border-radius:50%;background:#bae6fdcc;border:2px solid white;left:35px;top:35px}
+#modal{position:fixed;inset:0;background:#021b2be0;display:none;place-items:center;z-index:5;padding:16px}
+#sheet{width:min(560px,100%);max-height:88vh;overflow:auto;background:#0c354d;border:1px solid #ffffff30;border-radius:20px;padding:18px;box-shadow:0 20px 60px #0008}
+h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-size:12px;color:#c1d7e3;line-height:1.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row button{flex:1}.fishcard{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #ffffff25;border-radius:13px;margin:8px 0;background:#ffffff0b}.fishicon{font-size:30px;width:42px;text-align:center}.fishinfo{flex:1;min-width:0}.fishinfo b{display:block}.fishinfo small{color:#c1d7e3}.price{color:#fde68a;font-weight:900}
+#toast{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);background:#082f49ee;padding:12px 18px;border:1px solid #67e8f9;border-radius:14px;z-index:8;display:none;text-align:center;font-weight:800;max-width:85%;pointer-events:none}
+#catchPanel{position:fixed;left:50%;bottom:165px;transform:translateX(-50%);width:min(320px,85vw);background:#082f49ed;border:1px solid #fde68a;border-radius:16px;padding:12px;display:none;z-index:4;text-align:center}
+#tension{height:12px;background:#334155;border-radius:20px;overflow:hidden;margin:8px 0}#tensionFill{height:100%;width:30%;background:#4ade80}
+#tabs{display:flex;gap:6px;flex-wrap:wrap}#tabs button{flex:1;padding:9px 6px;font-size:12px}
+@media(min-width:800px){#joystick{left:34px;bottom:35px;width:145px;height:145px}#stick{left:46px;top:46px}#actions{right:25px;bottom:28px;width:140px}#sonar{right:24px;top:100px;width:210px}#hint{left:24px;top:100px}}
+</style></head>
 <body>
+<canvas id="world"></canvas>
 <div id="hud">
- <div id="top" class="panel"><span class="blue score" id="blueScore">0</span><span class="muted">ROUND <b id="round">1</b> · FIRST TO 3</span><span class="red score" id="redScore">0</span></div>
- <div id="status" class="panel"><b>YOU · BLUE TEAM</b><div class="muted" id="lifeText">HP 100</div><div id="health"><div id="hpfill"></div></div><div id="shieldbar"><div id="shieldfill"></div></div></div>
- <div id="right" class="panel"><b id="weaponName">ASSAULT RIFLE</b><div class="muted" id="ammo">30 / 90</div><div class="muted" id="teamStatus">BLUE 3 · RED 3</div></div>
- <div id="hint">WASD 移动 · 鼠标瞄准 · 左键射击 · 右键精确瞄准 · F 近战 · Q / E 技能 · R 大招</div>
- <div id="bottom">
-  <div class="slot panel"><small>技能 1</small><b>Q</b><small id="skill1">冲刺</small></div>
-  <div class="slot panel"><small>技能 2</small><b>E</b><small id="skill2">护盾脉冲</small></div>
-  <div class="slot panel" style="min-width:105px"><small>大招能量</small><b id="ultText">0%</b><div style="height:5px;background:#334155;border-radius:8px;overflow:hidden;margin-top:5px"><div id="ultFill" style="height:100%;width:0;background:#facc15"></div></div></div>
-  <div class="slot panel"><small>近战</small><b>F</b><small>近距离攻击</small></div>
- </div>
+ <div id="top"><div class="panel"><div id="place">🌊 宁静近海</div><div id="stats">小木船 · 鱼群探测器 Lv.1</div></div><div class="panel"><div id="wallet">🪙 500</div><div id="boatLabel" class="sub">小木船</div></div></div>
+ <div id="hint" class="panel">驾驶小船寻找鱼群。声呐只显示鱼的大小，不会透露品种和稀有度。</div>
+ <div id="sonar" class="panel"><div id="sonarTitle">FISH FINDER · 声呐</div><canvas id="radar" width="220" height="220"></canvas><div class="sub">● 小型　● 中型　● 大型目标</div></div>
+ <div id="joystick"><div id="stick"></div></div>
+ <div id="actions"><button id="boatBtn">🚤 船只</button><button id="marketBtn">🛒 鱼市场</button><button id="aquariumBtn">🐠 水族馆</button><button id="cast">🎣 抛竿</button><button id="reel" style="display:none">收线！</button></div>
 </div>
-<div id="overlay"><div id="card">
- <h1>3v3 ARENA</h1><div class="sub">第三人称 3v3 竞技原型 · BO5 · 固定能量球刷新点</div>
- <h2 id="overlayTitle">装备准备</h2><div class="sub" id="overlayText">每回合开始前选择装备。当前为可游玩的本地原型：队友与对手由 AI 控制，尚未接入在线联机服务器。</div>
- <h2>本回合装备预算：<span id="budgetText">100</span></h2>
- <div class="row" id="loadout"></div>
- <div class="sub">装备价格与数值目前是原型占位值，后续可按正式平衡方案调整。</div>
- <div id="message"></div>
- <div class="row"><button class="primary" id="startBtn">开始回合</button></div>
-</div></div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module">
-import * as THREE from 'three';
-const $=id=>document.getElementById(id);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x8eb6c9);scene.fog=new THREE.Fog(0x8eb6c9,65,150);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,220);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe5f4ff,0x46546a,2.1));const sun=new THREE.DirectionalLight(0xfff0d6,2.2);sun.position.set(-25,45,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
-const mat=(c,r=.9,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const floorMat=mat(0x526c62),wallMat=mat(0x66798a),blueMat=mat(0x2878d0),redMat=mat(0xd34d62),goldMat=mat(0xf4c84a,.35,.35);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(90,60),floorMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-const grid=new THREE.GridHelper(90,45,0x9fb3aa,0x71877e);grid.position.y=.025;scene.add(grid);
-const obstacles=[],arena=new THREE.Group();scene.add(arena);
-function box(x,z,w,h,d,material=wallMat){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,h/2,z);o.castShadow=o.receiveShadow=true;arena.add(o);obstacles.push({x,z,w,d});return o}
-for(const x of [-45,45])box(x,0,2,7,62);
-for(const z of [-30,30])box(0,z,90,7,2);
-box(-15,-10,10,3,3);box(15,-10,10,3,3);box(-15,10,10,3,3);box(15,10,10,3,3);
-box(0,-17,13,4,2);box(0,17,13,4,2);box(-29,0,3,5,12);box(29,0,3,5,12);
-function cover(x,z,w=4,d=2,h=2.5){const o=box(x,z,w,h,d,wallMat);o.material=mat(0x7c8791);return o}
-cover(-7,0);cover(7,0);cover(-25,-16,6,2);cover(25,16,6,2);cover(-25,16,6,2);cover(25,-16,6,2);
-function blocked(x,z,r=.65){if(Math.abs(x)>42-r||Math.abs(z)>27-r)return true;return obstacles.some(o=>Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r)}
-function moveCollide(p,dx,dz,r=.65){let nx=p.x+dx,nz=p.z;if(!blocked(nx,p.z,r))p.x=nx;nx=p.x;nz=p.z+dz;if(!blocked(nx,nz,r))p.z=nz;}
-const orbPoints=[[-10,-5],[10,5],[0,-23],[0,23]];
-const orbs=[];
-for(const [x,z] of orbPoints){const g=new THREE.Group();g.position.set(x,1.3,z);const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.55,1),goldMat);g.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(.85,.07,8,24),mat(0xffe58a,.3,.5));ring.rotation.x=Math.PI/2;g.add(ring);scene.add(g);orbs.push({x,z,mesh:g,active:true,respawn:0});}
-function makeCharacter(team,isPlayer=false,index=0){
- const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,.95,5,10),team==='blue'?blueMat:redMat);body.position.y=1.25;body.castShadow=true;g.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),mat(0xf0c6a2));head.position.y=2.15;head.castShadow=true;g.add(head);
- const visor=new THREE.Mesh(new THREE.BoxGeometry(.48,.13,.08),mat(team==='blue'?0x9bdcff:0xffc1c9,.3,.3));visor.position.set(0,2.18,-.32);g.add(visor);
- const pack=new THREE.Mesh(new THREE.BoxGeometry(.62,.65,.28),mat(0x303c4c));pack.position.set(0,1.35,.52);g.add(pack);
- const gun=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,.95),mat(0x202a36,.5,.6));gun.position.set(.48,1.55,-.55);g.add(gun);
- scene.add(g);return {mesh:g,team,isPlayer,hp:100,shield:0,alive:true,ammo:30,reserve:90,reload:0,fireCd:0,meleeCd:0,skillCd:[0,0],ult:0,casting:0,attackFlash:0,aiTimer:0,spawnIndex:index};
-}
-const player=makeCharacter('blue',true,0);const allies=[makeCharacter('blue',false,1),makeCharacter('blue',false,2)];const enemies=[0,1,2].map(i=>makeCharacter('red',false,i));const all=[player,...allies,...enemies];
-const blueSpawns=[[-35,-17],[-35,0],[-35,17]],redSpawns=[[35,-17],[35,0],[35,17]];
-let blueWins=0,redWins=0,round=1,active=false,between=true,roundEnded=false,selected=new Set(['rifle','ammo','armor']),budget=100;
-const items={rifle:{name:'突击步枪',cost:35},shotgun:{name:'霰弹枪',cost:30},smg:{name:'冲锋枪',cost:30},ammo:{name:'备用弹药',cost:15},armor:{name:'护盾装备',cost:25},med:{name:'治疗包',cost:20}};
-function cost(){return [...selected].reduce((s,k)=>s+items[k].cost,0)}
-function drawLoadout(){const root=$('loadout');root.innerHTML='';for(const [k,v] of Object.entries(items)){const b=document.createElement('button');b.className='choice'+(selected.has(k)?' active':'');b.textContent=v.name+' · '+v.cost;b.onclick=()=>{if(selected.has(k))selected.delete(k);else selected.add(k);$('budgetText').textContent=budget-cost();$('message').textContent=cost()>budget?'超出预算，请移除装备。':'剩余预算：'+(budget-cost());drawLoadout()};root.appendChild(b)}$('budgetText').textContent=budget-cost();}
-function showOverlay(title,txt,button='开始回合'){between=true;active=false;$('overlayTitle').textContent=title;$('overlayText').textContent=txt;$('startBtn').textContent=button;$('overlay').style.display='grid';drawLoadout();}
-function beginRound(){if(cost()>budget){$('message').textContent='装备超出预算！';return} $('overlay').style.display='none';between=false;active=true;roundEnded=false;
- all.forEach((c,i)=>{c.alive=true;c.hp=100;c.shield=c===player&&selected.has('armor')?40:0;c.mesh.visible=true;c.ammo=selected.has('ammo')?45:30;c.reserve=selected.has('ammo')?135:90;c.reload=0;c.casting=0;c.skillCd=[0,0];c.fireCd=0;c.meleeCd=0;const s=c.team==='blue'?blueSpawns[i]:redSpawns[i-3];c.mesh.position.set(s[0],0,s[1]);c.mesh.rotation.y=c.team==='blue'?Math.PI/2:-Math.PI/2;});
- player.ult=player.ult;orbs.forEach(o=>{o.active=true;o.respawn=0;o.mesh.visible=true});updateHud();cameraYaw=0;cameraPitch=.26;cameraDistance=11;
-}
-$('startBtn').onclick=beginRound;
-function updateHud(){ $('blueScore').textContent=blueWins;$('redScore').textContent=redWins;$('round').textContent=round;$('hpfill').style.width=player.hp+'%';$('shieldfill').style.width=(player.shield/40*100)+'%';$('lifeText').textContent='HP '+Math.ceil(player.hp)+(player.shield?' · SHIELD '+Math.ceil(player.shield):'');$('ultText').textContent=Math.floor(player.ult)+'%';$('ultFill').style.width=player.ult+'%';$('ammo').textContent=player.ammo+' / '+player.reserve;$('teamStatus').textContent='BLUE '+all.filter(c=>c.team==='blue'&&c.alive).length+' · RED '+all.filter(c=>c.team==='red'&&c.alive).length;}
-function damage(target,amount,attacker=null){if(!target.alive)return;let left=amount;if(target.shield>0){const n=Math.min(target.shield,left);target.shield-=n;left-=n}target.hp=Math.max(0,target.hp-left);if(target.hp<=0){target.alive=false;target.mesh.visible=false;if(attacker)attacker.ult=Math.min(100,attacker.ult+30);checkRound();}updateHud();}
-function checkRound(){if(roundEnded)return;const b=all.filter(c=>c.team==='blue'&&c.alive).length,r=all.filter(c=>c.team==='red'&&c.alive).length;if(!b||!r){roundEnded=true;active=false;if(b)blueWins++;else redWins++;updateHud();if(blueWins===3||redWins===3){showOverlay(blueWins===3?'比赛胜利！':'比赛结束',blueWins===3?'蓝队以 '+blueWins+' : '+redWins+' 赢得 BO5。':'红队赢得 BO5。可以重新开始一场比赛。','重新开始比赛');$('startBtn').onclick=()=>{blueWins=0;redWins=0;round=1;player.ult=0;selected=new Set(['rifle','ammo','armor']);$('startBtn').onclick=beginRound;showOverlay('新比赛 · 装备准备','BO5：先赢得三回合的一方获胜。');};}else{round++;showOverlay('回合结束', (b?'蓝队赢得本回合。':'红队赢得本回合。')+' 下一回合可以重新分配全部装备预算。','开始下一回合');}}}
-let cameraYaw=0,cameraPitch=.26,cameraDistance=11,mouseDown=false,ads=false,fireHeld=false;const keys={};let lastPointer={x:0,y:0};
-addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='KeyR')reload(player);if(e.code==='KeyQ')useSkill(0);if(e.code==='KeyE')useSkill(1);if(e.code==='KeyF')melee(player);if(e.code==='KeyT')useUltimate();});
-addEventListener('keyup',e=>keys[e.code]=false);
-renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
-renderer.domElement.addEventListener('pointerdown',e=>{if(between)return;if(e.button===2){ads=true;return}if(e.button===0){fireHeld=true;shoot(player)}mouseDown=true;lastPointer={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);});
-renderer.domElement.addEventListener('pointerup',e=>{if(e.button===0)fireHeld=false;if(e.button===2)ads=false;mouseDown=false});
-renderer.domElement.addEventListener('pointermove',e=>{if(!mouseDown||between)return;cameraYaw-=(e.clientX-lastPointer.x)*.005;cameraPitch=THREE.MathUtils.clamp(cameraPitch+(e.clientY-lastPointer.y)*.003,-.1,.8);lastPointer={x:e.clientX,y:e.clientY};});
-addEventListener('wheel',e=>cameraDistance=THREE.MathUtils.clamp(cameraDistance+e.deltaY*.012,7,16),{passive:true});
-function forwardOf(c){return new THREE.Vector3(Math.sin(c.mesh.rotation.y),0,Math.cos(c.mesh.rotation.y))}
-function reload(c){if(c.reload>0||c.ammo>=30||c.reserve<=0||c.casting>0)return;c.reload=1.45}
-function shoot(c){if(!active||!c.alive||c.casting>0||c.reload>0||c.fireCd>0)return;if(c===player)c.mesh.rotation.y=Math.PI+cameraYaw;if(c.ammo<=0){reload(c);return}c.ammo--;c.fireCd=.18;let target=null,best=34;const f=forwardOf(c);for(const t of all){if(!t.alive||t.team===c.team)continue;const d=t.mesh.position.clone().sub(c.mesh.position);d.y=0;const len=d.length();if(len<best&&len>.1&&f.dot(d.normalize())>.91){best=len;target=t}}if(target)damage(target,selected.has('shotgun')?27:18,c);updateHud();}
-function melee(c){if(!active||!c.alive||c.casting>0||c.meleeCd>0)return;c.meleeCd=.7;let t=null,best=3.3;const f=forwardOf(c);for(const e of all){if(!e.alive||e.team===c.team)continue;const d=e.mesh.position.clone().sub(c.mesh.position);d.y=0;const len=d.length();if(len<best&&f.dot(d.normalize())>.35){best=len;t=e}}if(t)damage(t,28,c)}
-function useSkill(which){if(!active||!player.alive||player.casting>0||player.skillCd[which]>0)return;player.skillCd[which]=which===0?7:12;if(which===0){const f=forwardOf(player);moveCollide(player.mesh.position,f.x*6,f.z*6,.65)}else{player.shield=Math.min(40,player.shield+18)}updateHud();}
-function useUltimate(){if(!active||!player.alive||player.ult<100||player.casting>0)return;player.ult=0;player.casting=.5;updateHud();}
-function updateCharacter(c,dt){if(c.reload>0){c.reload-=dt;if(c.reload<=0){const n=Math.min(30-c.ammo,c.reserve);c.ammo+=n;c.reserve-=n}}c.fireCd=Math.max(0,c.fireCd-dt);c.meleeCd=Math.max(0,c.meleeCd-dt);c.skillCd=c.skillCd.map(v=>Math.max(0,v-dt));if(c.casting>0){c.casting-=dt;if(c.casting<=0){for(const e of all){if(e.alive&&e.team!==c.team&&e.mesh.position.distanceTo(c.mesh.position)<9)damage(e,45,c)}}}}
-function aiUpdate(c,dt){if(!c.alive)return;const foes=all.filter(t=>t.alive&&t.team!==c.team);if(!foes.length)return;let target=foes.sort((a,b)=>a.mesh.position.distanceTo(c.mesh.position)-b.mesh.position.distanceTo(c.mesh.position))[0];const d=target.mesh.position.clone().sub(c.mesh.position);d.y=0;const len=d.length();c.mesh.rotation.y=Math.atan2(d.x,d.z);if(len>10){const v=d.normalize().multiplyScalar(3.3*dt);moveCollide(c.mesh.position,v.x,v.z)}else{c.aiTimer-=dt;if(c.aiTimer<=0){c.aiTimer=.75+Math.random()*.4;if(len<3.2)damage(target,7,c);else damage(target,5,c)}}}
-function collectOrbs(dt){for(const o of orbs){if(!o.active){o.respawn-=dt;if(o.respawn<=0){o.active=true;o.mesh.visible=true}continue}o.mesh.rotation.y+=dt*1.4;o.mesh.position.y=1.3+Math.sin(performance.now()*.002+o.x)*.18;for(const c of all){if(c.alive&&Math.hypot(c.mesh.position.x-o.x,c.mesh.position.z-o.z)<2.1){o.active=false;o.mesh.visible=false;o.respawn=12;c.ult=Math.min(100,c.ult+20);break}}}}
-function movePlayer(dt){if(!player.alive)return;let x=0,z=0;const f=new THREE.Vector3(Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),r=new THREE.Vector3(Math.cos(cameraYaw),0,Math.sin(cameraYaw));if(keys.KeyW||keys.ArrowUp){x+=f.x;z+=f.z}if(keys.KeyS||keys.ArrowDown){x-=f.x;z-=f.z}if(keys.KeyD||keys.ArrowRight){x+=r.x;z+=r.z}if(keys.KeyA||keys.ArrowLeft){x-=r.x;z-=r.z}const l=Math.hypot(x,z);if(l){x/=l;z/=l;const speed=ads?4.2:7;moveCollide(player.mesh.position,x*speed*dt,z*speed*dt);player.mesh.rotation.y=Math.atan2(x,z)}}
-const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),time=clock.elapsedTime;if(active){movePlayer(dt);if(fireHeld)shoot(player);for(const c of all){if(!c.alive)continue;updateCharacter(c,dt);if(c!==player)aiUpdate(c,dt)}collectOrbs(dt);updateHud();}
-const p=player.mesh.position;const target=new THREE.Vector3(p.x,1.4,p.z);const dist=cameraDistance*(ads ? .83 : 1);const offset=new THREE.Vector3(Math.sin(cameraYaw)*Math.cos(cameraPitch),.55+Math.sin(cameraPitch),Math.cos(cameraYaw)*Math.cos(cameraPitch)).multiplyScalar(dist);camera.position.lerp(target.clone().add(offset),1-Math.pow(.001,dt));camera.lookAt(target.clone().add(new THREE.Vector3(Math.sin(cameraYaw)*1.2,.3,-Math.cos(cameraYaw)*1.2)));renderer.render(scene,camera);}
-animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-showOverlay('装备准备','先选择本回合装备。目标：消灭敌方全部三名玩家赢得回合。');
-</script>
-</body></html>
+<div id="catchPanel"><b id="biteText">有鱼咬钩！</b><div class="sub">按住收线，注意鱼线张力</div><div id="tension"><div id="tensionFill"></div></div><button id="reelBig">按住收线</button></div>
+<div id="modal"><div id="sheet"><h1 id="sheetTitle">海钓日记</h1><div id="sheetBody"></div><div class="row"><button id="closeModal">返回海面</button></div></div></div>
+<div id="toast"></div>
+<script>
+(function(){
+const $=id=>document.getElementById(id),world=$('world'),ctx=world.getContext('2d'),radar=$('radar'),rctx=radar.getContext('2d');
+let W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;world.width=W*dpr;world.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const state={x:0,y:0,angle:0,coins:500,boat:'小木船',speed:0,cast:false,bite:false,reeling:false,tension:28,fish:null,biteTimer:0,catchProgress:0,inventory:[],aquarium:[],listings:[],unlocked:1,rod:1};
+const species=[
+ {name:'银鲭鱼',emoji:'🐟',rarity:'普通',base:90,weight:2,min:.7,max:3.2,color:'#cbd5e1'},
+ {name:'蓝鳍鱼',emoji:'🐠',rarity:'少见',base:180,weight:3,min:1.2,max:5,color:'#38bdf8'},
+ {name:'金色鲤鱼',emoji:'🐡',rarity:'稀有',base:420,weight:2.5,min:.8,max:4,color:'#fbbf24'},
+ {name:'月光鱼',emoji:'🐟',rarity:'史诗',base:900,weight:1.8,min:.5,max:3.5,color:'#c4b5fd'},
+ {name:'彩虹鱼',emoji:'🐠',rarity:'传说',base:1800,weight:2,min:.6,max:4,color:'#f0abfc'}
+];
+const mutations=[{name:'普通',mult:1,emoji:''},{name:'黄金',mult:3,emoji:'✨'},{name:'彩虹',mult:8,emoji:'🌈'},{name:'水晶',mult:5,emoji:'💎'}];
+let fish=[];function spawnFish(){fish=[];for(let i=0;i<38;i++){let a=Math.random()*Math.PI*2,d=90+Math.random()*620;fish.push({x:Math.cos(a)*d,y:Math.sin(a)*d,size:Math.random()<.17?3:Math.random()<.55?2:1,kind:Math.floor(Math.random()*species.length),weight:0,mutation:0})}}spawnFish();
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',2200)}
+function modal(title,html){$('sheetTitle').textContent=title;$('sheetBody').innerHTML=html;$('modal').style.display='grid'}
+$('closeModal').onclick=()=>$('modal').style.display='none';
+function money(){ $('wallet').textContent='🪙 '+Math.floor(state.coins).toLocaleString() }money();
+function rarityColor(r){return ({'普通':'#cbd5e1','少见':'#67e8f9','稀有':'#facc15','史诗':'#c4b5fd','传说':'#f0abfc'})[r]||'#fff'}
+function valueOf(f){let s=species[f.kind],m=mutations[f.mutation];return Math.round(s.base*(f.weight/s.weight)*m.mult)}
+function fishCard(f,actions){let s=species[f.kind],m=mutations[f.mutation];return '<div class="fishcard"><div class="fishicon">'+s.emoji+m.emoji+'</div><div class="fishinfo"><b style="color:'+rarityColor(s.rarity)+'">'+s.name+' · '+m.name+'</b><small>'+s.rarity+' · '+f.weight.toFixed(2)+' kg</small></div><div class="price">'+valueOf(f)+' 🪙</div>'+actions+'</div>'}
+function sellFish(i){let f=state.inventory.splice(i,1)[0];let v=valueOf(f);state.coins+=v;money();openInventory();toast('已卖给 NPC：+'+v+' 金币')}
+function openInventory(){let html='<div class="sub">鱼的价值会随重量和变异倍率变化。NPC 按基础价直接收购。</div>';if(!state.inventory.length)html+='<p class="sub">背包里还没有鱼，出海钓一条吧！</p>';state.inventory.forEach((f,i)=>{html+=fishCard(f,'<button onclick="sellFishUI('+i+')">卖给 NPC</button> <button onclick="tankFishUI('+i+')">收藏</button> <button onclick="listFishUI('+i+')">上架</button>')});modal('🎒 鱼获背包',html)}
+window.sellFishUI=i=>sellFish(i);
+window.tankFishUI=i=>{let f=state.inventory.splice(i,1)[0];state.aquarium.push(f);openInventory();toast('已放入水族馆收藏')};
+window.listFishUI=i=>{let f=state.inventory[i];let p=prompt('设置售价（建议 NPC 价 '+valueOf(f)+' 金币）',String(Math.round(valueOf(f)*1.5)));if(!p)return;let price=Math.max(1,Math.floor(Number(p)));if(!Number.isFinite(price))return;state.listings.push({fish:f,price:price});state.inventory.splice(i,1);openInventory();toast('已上架到本地演示市场')};
+$('aquariumBtn').onclick=()=>{let html='<div class="sub">水族馆只用于展示与收藏。鱼不会在这里自动产生金币。</div>';if(!state.aquarium.length)html+='<p class="sub">水族馆还是空的，收藏喜欢的鱼吧。</p>';state.aquarium.forEach(f=>html+=fishCard(f,''));modal('🐠 我的水族馆',html)};
+$('marketBtn').onclick=()=>{let html='<div class="sub">演示版市场：商品只保存在当前浏览器，不会连接其他真实玩家。正式交易需要在线服务器。</div>';if(!state.listings.length)html+='<p class="sub">暂时没有上架商品。你可以在背包里选择一条鱼上架。</p>';state.listings.forEach((l,i)=>{html+=fishCard(l.fish,'<button onclick="buyListing('+i+')">购买 '+l.price+' 🪙</button>')});modal('🛒 玩家鱼市场',html)};
+window.buyListing=i=>{let l=state.listings[i];if(state.coins<l.price){toast('金币不足');return}state.coins-=l.price;state.inventory.push(l.fish);state.listings.splice(i,1);money();$('marketBtn').click();toast('购买成功！鱼已放入背包')};
+$('boatBtn').onclick=()=>modal('🚤 船只商店','<div class="fishcard"><div class="fishicon">🛶</div><div class="fishinfo"><b>小木船（当前）</b><small>基础速度 · 近海探索</small></div><span class="price">已拥有</span></div><div class="fishcard"><div class="fishicon">🚤</div><div class="fishinfo"><b>快速 мотор艇</b><small>航行速度提升 35%</small></div><button onclick="buyBoat()">1200 🪙</button></div><div class="sub">更远海域和更多船型会在后续版本加入。</div>');
+window.buyBoat=()=>{if(state.coins<1200){toast('金币不足');return}state.coins-=1200;state.boat='快速 мотор艇';money();$('boatLabel').textContent=state.boat;toast('购买成功！船速提升');$('boatBtn').click()};
+function makeCatch(){let near=fish.filter(f=>Math.hypot(f.x-state.x,f.y-state.y)<210);if(!near.length){toast('附近没有探测到鱼群，移动船只再试试');state.cast=false;return}let chosen=near[Math.floor(Math.random()*near.length)];let s=species[chosen.kind];let weight=s.min+Math.pow(Math.random(),2.4)*(s.max-s.min);let mut=0,r=Math.random();if(r<.012)mut=3;else if(r<.045)mut=2;else if(r<.12)mut=1;state.fish={kind:chosen.kind,weight:weight,mutation:mut};state.bite=true;state.biteTimer=0;state.tension=25;state.catchProgress=0;$('catchPanel').style.display='block';$('biteText').textContent='🐟 有鱼咬钩！';$('cast').style.display='none';$('reel').style.display='block';toast('有鱼咬钩了！鱼的身份尚未揭晓')}
+$('cast').onclick=()=>{if(state.bite){toast('先完成当前钓鱼');return}state.cast=true;toast('鱼钩已抛出，等待鱼咬钩…');state.biteTimer=2+Math.random()*5;state.castTimer=0};
+let reelPointer=false;function startReel(){reelPointer=true;state.reeling=true}function stopReel(){reelPointer=false;state.reeling=false}
+$('reel').onclick=()=>{if(state.bite)startReel()};$('reelBig').onpointerdown=e=>{e.preventDefault();startReel()};$('reelBig').onpointerup=stopReel;$('reelBig').onpointerleave=stopReel;$('reelBig').onpointercancel=stopReel;
+function landFish(){let f=state.fish;state.inventory.push(f);state.fish=null;state.bite=false;state.cast=false;state.reeling=false;reelPointer=false;$('catchPanel').style.display='none';$('cast').style.display='block';$('reel').style.display='none';let s=species[f.kind],m=mutations[f.mutation];modal('🎉 成功钓获！', '<div style="text-align:center;font-size:58px">'+s.emoji+m.emoji+'</div><h2 style="text-align:center;color:'+rarityColor(s.rarity)+'">'+s.name+' · '+m.name+'</h2><p style="text-align:center">稀有度：'+s.rarity+'<br>重量：'+f.weight.toFixed(2)+' kg</p><h2 style="text-align:center;color:#fde68a">'+valueOf(f)+' 金币</h2><div class="sub">鱼的品种、稀有度和变异只在钓上来后揭晓。重量越大，NPC 收购价越高。</div><button style="width:100%;margin-top:12px" onclick="document.getElementById(\\'closeModal\\').click();">收下这条鱼</button>');}
+function failFish(){state.fish=null;state.bite=false;state.cast=false;state.reeling=false;reelPointer=false;$('catchPanel').style.display='none';$('cast').style.display='block';$('reel').style.display='none';toast('鱼挣脱了！再试一次吧')}
+function radarDraw(){let c=rctx,w=220,h=220,cx=110,cy=110;rctx.clearRect(0,0,w,h);rctx.fillStyle='#062c40';rctx.fillRect(0,0,w,h);for(let rr of [35,70,105]){rctx.beginPath();rctx.arc(cx,cy,rr,0,Math.PI*2);rctx.strokeStyle='#1e7490';rctx.lineWidth=1;rctx.stroke()}rctx.strokeStyle='#67e8f9';rctx.beginPath();rctx.moveTo(cx,8);rctx.lineTo(cx,212);rctx.moveTo(8,cy);rctx.lineTo(212,cy);rctx.stroke();let sweep=(performance.now()*.00055)%(Math.PI*2);rctx.beginPath();rctx.moveTo(cx,cy);rctx.arc(cx,cy,105,sweep-.5,sweep);rctx.closePath();rctx.fillStyle='#22d3ee22';rctx.fill();for(let f of fish){let dx=(f.x-state.x)/3,dy=(f.y-state.y)/3;if(Math.hypot(dx,dy)>103)continue;rctx.beginPath();rctx.arc(cx+dx,cy+dy,f.size===3?5:f.size===2?3.5:2.2,0,Math.PI*2);rctx.fillStyle=f.size===3?'#facc15':f.size===2?'#67e8f9':'#a5f3fc';rctx.fill()}rctx.fillStyle='#fff';rctx.beginPath();rctx.arc(cx,cy,4,0,Math.PI*2);rctx.fill();rctx.fillStyle='#a5f3fc';rctx.font='10px sans-serif';rctx.fillText('近',cx+7,cy-7)}
+let joy={active:false,id:null,x:0,y:0};const joyEl=$('joystick'),stick=$('stick');
+function joyStart(e){e.preventDefault();joy.active=true;joy.id=e.pointerId;joyEl.setPointerCapture(e.pointerId);joyMove(e)}function joyMove(e){if(!joy.active||e.pointerId!==joy.id)return;let r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=42;if(len>max){dx=dx/len*max;dy=dy/len*max}joy.x=dx/max;joy.y=dy/max;stick.style.transform='translate('+dx+'px,'+dy+'px)'}function joyEnd(e){if(e.pointerId!==joy.id)return;joy.active=false;joy.x=0;joy.y=0;stick.style.transform='translate(0,0)'}joyEl.addEventListener('pointerdown',joyStart);joyEl.addEventListener('pointermove',joyMove);joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
+let keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+let last=performance.now();function update(dt){let dx=joy.x,dy=joy.y;if(keys.w||keys.arrowup)dy-=1;if(keys.s||keys.arrowdown)dy+=1;if(keys.a||keys.arrowleft)dx-=1;if(keys.d||keys.arrowright)dx+=1;let len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}let speed=state.boat==='快速 мотор艇'?190:140;state.x+=dx*speed*dt;state.y+=dy*speed*dt;state.angle=Math.atan2(dy,dx);if(state.cast&&!state.bite){state.castTimer=(state.castTimer||0)+dt;if(state.castTimer>=state.biteTimer)makeCatch()}if(state.bite){if(state.reeling){state.tension+=dt*42;state.catchProgress+=dt*(state.tension>76?0.06:0.22)}else{state.tension-=dt*23;state.catchProgress=Math.max(0,state.catchProgress-dt*.025)}state.tension=Math.max(8,Math.min(100,state.tension));$('tensionFill').style.width=state.tension+'%';$('tensionFill').style.background=state.tension>78?'#ef4444':state.tension>55?'#facc15':'#4ade80';if(state.tension>96)failFish();else if(state.catchProgress>=1)landFish();} }
+function drawWorld(){ctx.clearRect(0,0,W,H);let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0c6b91');g.addColorStop(1,'#063653');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);let ox=W/2-state.x*.42,oy=H/2-state.y*.42;for(let i=0;i<65;i++){let x=((i*137+state.x*.18)% (W+80)+W+80)%(W+80)-40,y=((i*83+state.y*.18)%(H+80)+H+80)%(H+80)-40;ctx.beginPath();ctx.ellipse(x,y,9+(i%4)*3,2,Math.sin(i)*.2,0,Math.PI*2);ctx.fillStyle='#8be0ed20';ctx.fill()}ctx.save();ctx.translate(W/2,H/2);ctx.rotate(state.angle);ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.moveTo(27,0);ctx.lineTo(-17,-13);ctx.lineTo(-12,0);ctx.lineTo(-17,13);ctx.closePath();ctx.fill();ctx.fillStyle='#fef3c7';ctx.fillRect(-7,-6,13,12);ctx.restore();ctx.fillStyle='#e0f2fe';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('YOU',W/2,H/2+30);if(state.cast&&!state.bite){ctx.strokeStyle='#fde68a';ctx.setLineDash([5,5]);ctx.beginPath();ctx.arc(W/2,H/2,45,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}}
+function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;update(dt);drawWorld();radarDraw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+})();
+</script></body></html>
