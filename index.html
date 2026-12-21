@@ -82,48 +82,47 @@ let keys={},spaceHeld=false;addEventListener('keydown',e=>{keys[e.key.toLowerCas
 let last=performance.now();function update(dt){let dx=joy.x,dy=joy.y;if(keys.w||keys.arrowup)dy-=1;if(keys.s||keys.arrowdown)dy+=1;if(keys.a||keys.arrowleft)dx-=1;if(keys.d||keys.arrowright)dx+=1;let len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}let speed=95;state.x+=dx*speed*dt;state.y+=dy*speed*dt;state.angle=Math.atan2(dy,dx);if(state.cast&&!state.bite){state.castAnim=Math.min(1,state.castAnim+dt*1.8);state.castTimer=(state.castTimer||0)+dt;if(state.castTimer>=state.biteTimer)makeCatch()}if(state.catchRevealTimer>0){state.catchRevealTimer-=dt;if(state.catchRevealTimer<=0)$('catchReveal').style.display='none'}if(state.bite){if(state.reeling){state.reelAnim+=dt*13;let weightFactor=1+state.fish.weight*.16;let drain=18/weightFactor;state.fishPower=Math.max(0,state.fishPower-dt*drain);state.lineTension=Math.min(100,state.lineTension+dt*(23+state.fish.weight*4.5))}else{state.reelAnim=Math.max(0,state.reelAnim-dt*5);state.lineTension=Math.max(0,state.lineTension-dt*32);state.fishPower=Math.min(state.fishPowerMax,state.fishPower+dt*2.2)}let pct=state.fishPowerMax?state.fishPower/state.fishPowerMax*100:0;$('fishPowerFill').style.width=pct+'%';$('fishPowerFill').style.background=pct>60?'linear-gradient(90deg,#4ade80,#a3e635)':pct>25?'linear-gradient(90deg,#facc15,#fb923c)':'linear-gradient(90deg,#fb923c,#ef4444)';$('powerLabel').textContent='🐟 鱼力值：'+Math.ceil(state.fishPower)+' / '+state.fishPowerMax;$('lineMeterFill').style.width=state.lineTension+'%';$('lineMeterFill').style.background=state.lineTension>75?'#ef4444':state.lineTension>45?'#facc15':'#4ade80';$('lineLabel').textContent='🧵 鱼线压力：'+Math.round(state.lineTension)+'%';if(state.lineTension>=100)failFish();else if(state.fishPower<=0)landFish();} }
 function drawWorld(){
  ctx.clearRect(0,0,W,H);
- const horizon=H*.43,shift=Math.sin(state.x*.008)*12;
- let sky=ctx.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#83d5ed');sky.addColorStop(1,'#d4f0ed');ctx.fillStyle=sky;ctx.fillRect(0,0,W,horizon);
- ctx.fillStyle='#d5c6a0';ctx.beginPath();ctx.moveTo(0,horizon+22);ctx.quadraticCurveTo(W*.45,horizon-8,W,horizon+16);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
- ctx.fillStyle='#147da0';ctx.beginPath();ctx.moveTo(0,horizon+18);ctx.quadraticCurveTo(W*.48,horizon-6,W,horizon+15);ctx.lineTo(W,horizon+H*.18);ctx.quadraticCurveTo(W*.48,horizon+H*.13,0,horizon+H*.2);ctx.closePath();ctx.fill();
- ctx.fillStyle='#249bb5';for(let i=0;i<34;i++){let x=((i*113+performance.now()*.018)%(W+100))-50,y=horizon+28+(i*37%(H*.2));ctx.fillRect(x+shift,y,24+(i%4)*9,2)}
- ctx.fillStyle='#668b78';ctx.beginPath();ctx.moveTo(0,horizon+8);ctx.lineTo(W*.12,horizon-28);ctx.lineTo(W*.24,horizon+4);ctx.lineTo(W*.38,horizon-18);ctx.lineTo(W*.53,horizon+7);ctx.lineTo(W*.72,horizon-25);ctx.lineTo(W*.88,horizon+4);ctx.lineTo(W,horizon-16);ctx.lineTo(W,horizon+18);ctx.lineTo(0,horizon+22);ctx.fill();
- // sandy foreground details
- for(let i=0;i<95;i++){let x=(i*97+shift*2)%W,y=horizon+H*.22+(i*53%(H*.75));ctx.fillStyle=i%3?'#b59e76':'#e6d2a6';ctx.beginPath();ctx.arc(x,y,1+(i%3),0,Math.PI*2);ctx.fill()}
- // Friendly fisherman NPC standing on the beach
- ctx.save();ctx.translate(W*.16,horizon+H*.23);ctx.scale(Math.min(1.15,W/900),Math.min(1.15,W/900));ctx.fillStyle='#263b31';ctx.beginPath();ctx.ellipse(0,44,23,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#315d49';ctx.fillRect(-13,4,26,38);ctx.fillStyle='#d9a477';ctx.beginPath();ctx.arc(0,-9,13,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e8d9b4';ctx.beginPath();ctx.ellipse(0,-18,19,6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#b88b48';ctx.beginPath();ctx.arc(0,-22,12,Math.PI,Math.PI*2);ctx.fill();ctx.strokeStyle='#d9a477';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-11,12);ctx.lineTo(-22,30);ctx.moveTo(11,12);ctx.lineTo(22,28);ctx.stroke();ctx.fillStyle='#eee2c6';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('老渔夫阿海',0,62);ctx.restore();
- // Detailed first-person fishing rod: carbon-fibre shaft, guides, reel, grip and hands
+ const t=performance.now()*.001;
+ const horizon=H*.37;
+ // Open sea and distant horizon
+ let sky=ctx.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#70c6e6');sky.addColorStop(.72,'#b8e5ed');sky.addColorStop(1,'#e1f2e9');ctx.fillStyle=sky;ctx.fillRect(0,0,W,horizon);
+ // Distant coastline silhouettes kept low so the sea remains the focus
+ ctx.fillStyle='#527d78';ctx.beginPath();ctx.moveTo(0,horizon+2);ctx.lineTo(0,horizon-12);ctx.quadraticCurveTo(W*.12,horizon-30,W*.25,horizon-5);ctx.quadraticCurveTo(W*.38,horizon-22,W*.48,horizon+1);ctx.lineTo(W*.48,horizon+8);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#6c9584';ctx.beginPath();ctx.moveTo(W*.73,horizon+4);ctx.quadraticCurveTo(W*.84,horizon-20,W,horizon-8);ctx.lineTo(W,horizon+9);ctx.closePath();ctx.fill();
+ // Sea gradient
+ let sea=ctx.createLinearGradient(0,horizon,0,H);sea.addColorStop(0,'#1687ad');sea.addColorStop(.42,'#086b91');sea.addColorStop(1,'#034563');ctx.fillStyle=sea;ctx.fillRect(0,horizon,W,H-horizon);
+ // Sunlit horizon glow
+ let glow=ctx.createRadialGradient(W*.53,horizon+12,2,W*.53,horizon+12,W*.42);glow.addColorStop(0,'#d5f6ed55');glow.addColorStop(1,'#d5f6ed00');ctx.fillStyle=glow;ctx.fillRect(0,horizon-30,W,H-horizon+30);
+ // Layered sea glints and gentle wave lines
+ for(let i=0;i<65;i++){let y=horizon+15+(i*29%(H*.54));let speed=.018+(i%5)*.009;let x=((i*137+t*100*speed)%(W+180))-90;let len=12+(i%7)*8;ctx.strokeStyle=i%4===0?'#b8f0ef77':'#a3e7ee35';ctx.lineWidth=i%4===0?2:1;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+len*.5,y-2,x+len,y);ctx.stroke()}
+ // Perspective wooden pier: wide near the player, narrowing toward the sea
+ const cx=W*.5,nearY=H*1.13,farY=horizon+H*.12,nearHalf=W*.52,farHalf=W*.105;
+ ctx.fillStyle='#182f3a';ctx.beginPath();ctx.moveTo(cx-farHalf,farY);ctx.lineTo(cx+farHalf,farY);ctx.lineTo(cx+nearHalf,nearY);ctx.lineTo(cx-nearHalf,nearY);ctx.closePath();ctx.fill();
+ let deck=ctx.createLinearGradient(0,farY,0,H);deck.addColorStop(0,'#9a7049');deck.addColorStop(.5,'#8b5e3c');deck.addColorStop(1,'#60402d');ctx.fillStyle=deck;ctx.beginPath();ctx.moveTo(cx-farHalf+3,farY);ctx.lineTo(cx+farHalf-3,farY);ctx.lineTo(cx+nearHalf-5,nearY);ctx.lineTo(cx-nearHalf+5,nearY);ctx.closePath();ctx.fill();
+ // Perspective plank seams
+ for(let i=0;i<=19;i++){let p=i/19,y=farY+(nearY-farY)*p*p;let half=farHalf+(nearHalf-farHalf)*p;ctx.strokeStyle=i%3===0?'#3f2b21aa':'#4b302488';ctx.lineWidth=1+p*1.1;ctx.beginPath();ctx.moveTo(cx-half,y);ctx.lineTo(cx+half,y);ctx.stroke();if(i%3===0){ctx.fillStyle='#d4a16b55';ctx.beginPath();ctx.moveTo(cx-half,y+2);ctx.lineTo(cx+half,y+2);ctx.lineTo(cx+half,y+5+p*2);ctx.lineTo(cx-half,y+5+p*2);ctx.closePath();ctx.fill()}}
+ // Long perspective board edges and wood grain
+ for(let side of [-1,1]){ctx.strokeStyle='#3b291f';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(cx+side*farHalf,farY);ctx.lineTo(cx+side*nearHalf,nearY);ctx.stroke();ctx.strokeStyle='#d6a06a88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx+side*(farHalf-5),farY);ctx.lineTo(cx+side*(nearHalf-9),nearY);ctx.stroke()}
+ for(let i=0;i<34;i++){let p=(i%17)/17,y=farY+(nearY-farY)*p*p;let half=farHalf+(nearHalf-farHalf)*p;let x=cx+(i%2?1:-1)*(Math.random()*0+(.18+(i%6)*.1)*half);ctx.strokeStyle='#e3b47a22';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y+8);ctx.lineTo(x+((i%3)-1)*14,y+35+p*10);ctx.stroke()}
+ // Side posts and connecting rope rails, receding with perspective
+ for(let side of [-1,1]){for(let i=0;i<7;i++){let p=i/6,y=farY+(nearY-farY)*p*p,half=farHalf+(nearHalf-farHalf)*p;let x=cx+side*(half-4);let postH=12+p*25;ctx.fillStyle='#513624';ctx.fillRect(x-5,y-postH,10,postH+5);ctx.fillStyle='#bd8b58';ctx.fillRect(x-4,y-postH,3,postH);ctx.fillStyle='#3d2a20';ctx.beginPath();ctx.ellipse(x,y-postH,7,3,0,0,Math.PI*2);ctx.fill()}
+   ctx.strokeStyle='#d8c29b';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(cx+side*(farHalf-4),farY-11);ctx.quadraticCurveTo(cx+side*(W*.28),H*.57,cx+side*(nearHalf-5),H*.91);ctx.stroke();
+ }
+ // Fishing rod, detailed reel and animated hook in front of the pier
  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
- const castT=state.castAnim||0,shake=state.reeling?Math.sin(performance.now()*.025)*3:0;
- const tipX=W*(.79-.045*castT),tipY=H*(.57-.035*castT)+shake,gripX=W*.88,gripY=H*.91;
- // rod shadow and tapered shaft
+ const castT=state.castAnim||0,shake=state.reeling?Math.sin(t*25)*3:0;
+ const tipX=W*(.79-.045*castT),tipY=H*(.56-.035*castT)+shake,gripX=W*.88,gripY=H*.91;
  ctx.strokeStyle='#142c3b';ctx.lineWidth=Math.max(10,W*.011);ctx.beginPath();ctx.moveTo(gripX,gripY);ctx.quadraticCurveTo(W*.82,H*.72,tipX,tipY);ctx.stroke();
- const rodGrad=ctx.createLinearGradient(gripX,gripY,tipX,tipY);rodGrad.addColorStop(0,'#d6a45d');rodGrad.addColorStop(.35,'#263f4b');rodGrad.addColorStop(.72,'#527d8c');rodGrad.addColorStop(1,'#d8e8e8');
- ctx.strokeStyle=rodGrad;ctx.lineWidth=Math.max(5,W*.006);ctx.beginPath();ctx.moveTo(gripX,gripY);ctx.quadraticCurveTo(W*.82,H*.72,tipX,tipY);ctx.stroke();
- // metallic rod rings
- for(let i=1;i<=5;i++){let t=i/6,x=gripX+(tipX-gripX)*t,y=gripY+(tipY-gripY)*t+(H*.0);ctx.strokeStyle='#dbeafe';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,4,7,-.35,0,Math.PI*2);ctx.stroke()}
- // textured handle
+ const rodGrad=ctx.createLinearGradient(gripX,gripY,tipX,tipY);rodGrad.addColorStop(0,'#d6a45d');rodGrad.addColorStop(.35,'#263f4b');rodGrad.addColorStop(.72,'#527d8c');rodGrad.addColorStop(1,'#d8e8e8');ctx.strokeStyle=rodGrad;ctx.lineWidth=Math.max(5,W*.006);ctx.beginPath();ctx.moveTo(gripX,gripY);ctx.quadraticCurveTo(W*.82,H*.72,tipX,tipY);ctx.stroke();
+ for(let i=1;i<=5;i++){let q=i/6,x=gripX+(tipX-gripX)*q,y=gripY+(tipY-gripY)*q;ctx.strokeStyle='#dbeafe';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,4,7,-.35,0,Math.PI*2);ctx.stroke()}
  ctx.strokeStyle='#5b3929';ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(W*.865,H*.83);ctx.lineTo(gripX,gripY);ctx.stroke();
- for(let i=0;i<6;i++){let t=i/6;ctx.strokeStyle=i%2?'#bd8750':'#e0b878';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W*(.865+t*.015),H*(.83+t*.08));ctx.lineTo(W*(.87+t*.015),H*(.835+t*.08));ctx.stroke()}
- // reel body and spool
+ for(let i=0;i<6;i++){let q=i/6;ctx.strokeStyle=i%2?'#bd8750':'#e0b878';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W*(.865+q*.015),H*(.83+q*.08));ctx.lineTo(W*(.87+q*.015),H*(.835+q*.08));ctx.stroke()}
  const rx=W*.855,ry=H*.825;ctx.fillStyle='#172d3c';ctx.beginPath();ctx.ellipse(rx,ry,18,22,-.25,0,Math.PI*2);ctx.fill();ctx.fillStyle='#9ca3af';ctx.beginPath();ctx.ellipse(rx-2,ry,12,16,-.25,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e5e7eb';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(rx-2,ry,7,11,-.25,0,Math.PI*2);ctx.stroke();
  ctx.save();ctx.translate(rx+12,ry-5);ctx.rotate(state.reelAnim);ctx.strokeStyle='#fbbf24';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(13,-9);ctx.stroke();ctx.fillStyle='#f8fafc';ctx.beginPath();ctx.arc(13,-9,4,0,Math.PI*2);ctx.fill();ctx.restore();
- // hands
  ctx.fillStyle='#9b6548';ctx.beginPath();ctx.ellipse(W*.84,H*.91,25,18,-.35,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d39a73';ctx.beginPath();ctx.ellipse(W*.91,H*.94,22,16,.25,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#f0c09a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(W*.895,H*.925);ctx.lineTo(W*.91,H*.94);ctx.stroke();
- if(state.cast||state.bite){
-   const t=performance.now()*.001,waterX=W*.55,waterY=horizon+H*.16+Math.sin(t*2.8)*3;
-   ctx.strokeStyle='#e6f7ff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(tipX,tipY);ctx.quadraticCurveTo(W*.69,H*.52,waterX,waterY);ctx.stroke();
-   // animated metal hook hanging beneath the float
-   const hx=waterX,hy=waterY+12+Math.sin(t*4)*3;
-   ctx.save();ctx.translate(hx,hy);ctx.rotate(Math.sin(t*3)*.16);
-   ctx.strokeStyle='#dbeafe';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(0,8);ctx.quadraticCurveTo(0,20,10,17);ctx.quadraticCurveTo(17,14,12,7);ctx.stroke();
-   ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(1,-5);ctx.lineTo(1,7);ctx.stroke();ctx.restore();
-   ctx.fillStyle='#ef7770';ctx.beginPath();ctx.ellipse(waterX,waterY,6,9,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(waterX-2,waterY-3,2,0,Math.PI*2);ctx.fill();
-   if(state.bite){ctx.strokeStyle='#d9faffaa';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(waterX,waterY+8,16+Math.sin(t*9)*5,4,0,0,Math.PI*2);ctx.stroke()}
- }
+ if(state.cast||state.bite){let bx=W*.55,by=horizon+H*.13+Math.sin(t*2.8)*3;ctx.strokeStyle='#e6f7ff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(tipX,tipY);ctx.quadraticCurveTo(W*.69,H*.51,bx,by);ctx.stroke();ctx.save();ctx.translate(bx,by+12+Math.sin(t*4)*3);ctx.rotate(Math.sin(t*3)*.16);ctx.strokeStyle='#dbeafe';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(0,8);ctx.quadraticCurveTo(0,20,10,17);ctx.quadraticCurveTo(17,14,12,7);ctx.stroke();ctx.restore();ctx.fillStyle='#ef7770';ctx.beginPath();ctx.ellipse(bx,by,6,9,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(bx-2,by-3,2,0,Math.PI*2);ctx.fill();if(state.bite){ctx.strokeStyle='#d9faffaa';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(bx,by+8,16+Math.sin(t*9)*5,4,0,0,Math.PI*2);ctx.stroke()}}
  ctx.restore();
- if(state.cast&&!state.bite){ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText('鱼钩已抛出 · 等待咬钩',W/2,H*.57)}
+ if(state.cast&&!state.bite){ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText('鱼钩已抛出 · 等待咬钩',W/2,H*.56)}
 }function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;update(dt);drawWorld();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 })();
 </script></body></html>
