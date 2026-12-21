@@ -159,16 +159,28 @@ function init3D(){
  for(let y of [.45,2.75]){box(hut,0,y,-1.9,4.5,.2,.2,timber);box(hut,-2.2,y,0,.2,.2,3.8,timber);box(hut,2.2,y,0,.2,.2,3.8,timber)}
  // rear and side timber walls; front opening faces the pier
  for(let i=0;i<8;i++){let y=.48+i*.29;box(hut,0,y,-1.82,4.25,.25,.12,plank);box(hut,-2.12,y,0,.12,.25,3.55,plank);box(hut,2.12,y,0,.12,.25,3.55,plank)}
- const roof1=box(hut,-1.1,3.18,0,2.55,.22,4.7,roofMat);roof1.rotation.z=-.42;
- const roof2=box(hut,1.1,3.18,0,2.55,.22,4.7,roofMat);roof2.rotation.z=.42;
+ const roof1=box(hut,-1.1,3.18,0,2.55,.22,4.7,roofMat);roof1.rotation.z=.42;
+ const roof2=box(hut,1.1,3.18,0,2.55,.22,4.7,roofMat);roof2.rotation.z=-.42;
  // roof ridge and awning
  box(hut,0,3.72,0,.18,.18,4.9,timber);
  // counter and fish display
  box(hut,0,.82,.95,2.8,.85,.65,inside);box(hut,0,1.28,.95,3,.12,.78,plank);
  for(let i=0;i<3;i++){let bowl=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,.18,16),mat('#5e9a9c'));bowl.position.set(-.8+i*.8,1.42,.95);hut.add(bowl)}
- // hanging sign
- const sign=box(hut,0,2.35,2.05,1.55,.58,.12,mat('#5a3824'));sign.rotation.x=-.08;
- const signText=makeNpc();signText.scale.set(.0001,.0001,.0001);
+ // Fish Shop signboard on the front of the hut
+ const signBoard=box(hut,0,3.02,2.18,2.55,.72,.18,mat('#4b2e1d'));
+ box(hut,0,3.39,2.19,2.62,.09,.22,mat('#d6a65d'));
+ box(hut,0,2.65,2.19,2.62,.09,.22,mat('#d6a65d'));
+ box(hut,-1.27,3.02,2.19,.09,.82,.22,mat('#d6a65d'));
+ box(hut,1.27,3.02,2.19,.09,.82,.22,mat('#d6a65d'));
+ const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=288;
+ const signCtx=signCanvas.getContext('2d');
+ signCtx.fillStyle='#57351f';signCtx.fillRect(0,0,1024,288);
+ signCtx.strokeStyle='#e8c27b';signCtx.lineWidth=13;signCtx.strokeRect(15,15,994,258);
+ signCtx.fillStyle='#fff1cf';signCtx.font='bold 112px Georgia,serif';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.fillText('Fish Shop',512,148);
+ const signTexture=new THREE.CanvasTexture(signCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;
+ const signFace=new THREE.Mesh(new THREE.PlaneGeometry(2.38,.61),new THREE.MeshBasicMaterial({map:signTexture}));
+ signFace.position.set(0,3.02,2.292);hut.add(signFace);
+ box(hut,-.95,3.55,2.05,.12,.5,.12,timber);box(hut,.95,3.55,2.05,.12,.5,.12,timber);
  // warm interior lantern
  const lantern=cylinder(hut,1.55,2.15,.4,.12,.12,.35,mat('#f5c56b'));const lamp=new THREE.PointLight('#ffd58a',1.5,7);lamp.position.set(1.5,2.1,.4);hut.add(lamp);
  fishNpc=makeNpc();fishNpc.position.set(-.3,0,.15);hut.add(fishNpc);
