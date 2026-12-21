@@ -73,6 +73,10 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 .fishinfo .gearStars{max-width:112px;justify-items:start}
 
 .islandBuildTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}.islandBuildTabs button{padding:9px 4px;font-size:12px}.islandBuildCard{display:flex;align-items:center;gap:10px;padding:10px;margin:8px 0;border:1px solid #ffffff2b;border-radius:13px;background:#ffffff0c}.islandBuildPreview{width:62px;height:58px;flex:0 0 62px;border-radius:10px;background:linear-gradient(145deg,#b8eaf2,#327f9b);display:grid;place-items:center;font-size:30px}.islandBuildInfo{flex:1;min-width:0}.islandBuildInfo b{display:block}.islandBuildInfo small{display:block;color:#c1d7e3;font-size:11px;line-height:1.4}.islandBuildCard button{padding:8px 9px;font-size:11px;white-space:nowrap}.islandZone{padding:10px;border:1px solid #ffffff28;border-radius:12px;background:#ffffff0a;margin:8px 0}.islandZone.locked{opacity:.82}.islandBuildStats{display:flex;gap:7px;flex-wrap:wrap}.islandBuildStats span{background:#ffffff12;border-radius:20px;padding:5px 8px;font-size:11px;color:#d9edf5}
+#islandBuildPanel{position:fixed;z-index:20;left:12px;top:12px;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;display:none;pointer-events:auto;background:#082f49ed;border:1px solid #a5f3fc88;border-radius:18px;padding:14px;box-shadow:0 14px 42px #001b2a88;backdrop-filter:blur(10px)}
+#islandBuildPanel h2{margin:2px 0 8px;font-size:18px}.buildPanelTabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}.buildPanelTabs button{padding:9px 5px;font-size:12px}.buildPanelTabs button.active{background:#0e7490;border-color:#67e8f9}
+.buildItemGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.buildItemBtn{display:flex;align-items:center;gap:7px;text-align:left;padding:8px 6px;font-size:11px;min-width:0}.buildItemBtn.selected{border:2px solid #facc15;background:#28566a}.buildItemBtn span{font-size:23px}.buildItemBtn small{display:block;color:#d1e9f1;font-size:10px}.buildPanelHint{font-size:12px;line-height:1.5;color:#d7edf5;background:#ffffff12;border-radius:10px;padding:9px;margin:9px 0}.buildPanelActions{display:flex;gap:7px}.buildPanelActions button{flex:1}
+@media(max-width:600px){#islandBuildPanel{top:8px;left:8px;width:min(290px,calc(100vw - 16px));padding:10px;max-height:58vh}.buildItemGrid{grid-template-columns:1fr 1fr}.buildItemBtn{padding:6px 4px}}
 </style></head>
 <body>
 <canvas id="world"></canvas>
@@ -92,6 +96,7 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
  <div id="joystick"><div id="stick"></div></div>
  <div id="actions"><button id="marketBtn">🧑‍🌾 鱼商人</button><button id="fishDexBtn">📖 鱼类图鉴</button><button id="equipmentBtn">🎒 装备</button><button id="gachaBtn">🎁 幸运抽奖</button><button id="aquariumBtn">🐠 水族馆</button><button id="islandBuildBtn">🏝️ 岛屿建造</button><button id="warehouseBtn">🎒 仓库</button><button id="cast">🎣 抛竿</button><button id="reel" style="display:none">收线！</button><div id="keyHint">拖动画面转动视角 · F 抛竿 · 咬钩后按住 SPACE 收线</div></div>
 </div>
+<div id="islandBuildPanel"></div>
 <div id="castChallenge" aria-live="polite"><b>🎯 精准抛竿</b><div class="sub">指针进入金色区域时，再按一次 F / 抛竿！</div><div id="castTrack"><div id="castPerfect"></div><div id="castGood"></div><div id="castNeedle"></div></div><div id="castGrade">准备好了吗？</div></div>
 <div id="catchPanel"><b id="biteText">有鱼咬钩！</b><div class="sub">按住收线消耗鱼力值；鱼越重，鱼力值越高</div><div id="powerLabel">🐟 鱼力值：100</div><div id="fishPower"><div id="fishPowerFill"></div></div><div id="lineLabel">🧵 鱼线压力：0%</div><div id="lineMeter"><div id="lineMeterFill"></div></div><div class="sub">短暂收线消耗鱼力值；松开让鱼线缓冲。压力过高会断线！</div><button id="reelBig">按住收线</button></div>
 <div id="modal"><div id="sheet"><h1 id="sheetTitle">岸边钓鱼</h1><div id="sheetBody"></div><div class="row"><button id="closeModal">返回海面</button></div></div></div>
@@ -180,9 +185,9 @@ window.addEventListener('pointerdown',startMusicOnce,{once:true});window.addEven
 
 const THREE=window.THREE;
 let W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
-let renderer,scene,camera,clock3d,water,waterMat,fishNpc,rodGroup,lineMesh,bobber,aquarium3DGroup,aquariumFishMeshes=[];let cameraYaw=0,cameraPitch=-.12,dragLook=null,lastCastPoint=null;
+let renderer,scene,camera,buildCamera,clock3d,water,waterMat,fishNpc,rodGroup,lineMesh,bobber,aquarium3DGroup,aquariumFishMeshes=[];let cameraYaw=0,cameraPitch=-.12,dragLook=null,lastCastPoint=null;
 const colliders=[];
-function resize(){W=innerWidth;H=innerHeight;if(renderer){renderer.setSize(W,H);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));camera.aspect=W/H;camera.updateProjectionMatrix()}}
+function resize(){W=innerWidth;H=innerHeight;if(renderer){renderer.setSize(W,H);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));camera.aspect=W/H;camera.updateProjectionMatrix();if(buildCamera){const span=Math.max(42,30/(W/H));buildCamera.left=-span/2;buildCamera.right=span/2;buildCamera.top=span/(W/H)/2;buildCamera.bottom=-span/(W/H)/2;buildCamera.updateProjectionMatrix()}}}
 function mat(color,roughness=.85){return new THREE.MeshStandardMaterial({color,roughness})}
 function makeGrainTexture(base,grain,seed=1){
  const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');
@@ -275,7 +280,7 @@ function init3D(){
  if(!THREE){$('hint').textContent='3D 场景加载失败，请检查网络后刷新。';return}
  renderer=new THREE.WebGLRenderer({canvas:world,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(W,H);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  scene=new THREE.Scene();scene.background=new THREE.Color('#8ed3e8');scene.fog=new THREE.Fog('#8ed3e8',24,65);
- camera=new THREE.PerspectiveCamera(70,W/H,.1,120);camera.position.set(0,1.7,8);camera.rotation.order='YXZ';camera.rotation.x=cameraPitch;scene.add(camera);
+ camera=new THREE.PerspectiveCamera(70,W/H,.1,120);camera.position.set(0,1.7,8);camera.rotation.order='YXZ';camera.rotation.x=cameraPitch;scene.add(camera);const buildSpan=Math.max(42,30/(W/H));buildCamera=new THREE.OrthographicCamera(-buildSpan/2,buildSpan/2,buildSpan/(W/H)/2,-buildSpan/(W/H)/2,.1,120);buildCamera.up.set(0,0,-1);buildCamera.position.set(0,42,5.25);buildCamera.lookAt(0,0,5.25);
  clock3d=new THREE.Clock();
  scene.add(new THREE.HemisphereLight('#e8f8ff','#476b54',2.0));
  const sun=new THREE.DirectionalLight('#fff1cf',2.4);sun.position.set(-8,14,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
@@ -469,10 +474,17 @@ const islandCatalog={
  fountain:{name:'小型喷泉',icon:'⛲',type:'decor',price:2500,desc:'精致的庭院装饰。',color:'#6bc5d0'},
  bench:{name:'木制长椅',icon:'🪑',type:'decor',price:800,desc:'适合休息的海边长椅。',color:'#9b704a'}
 };
-let islandSave={level:1,placed:[]};
-try{const v=JSON.parse(localStorage.getItem(islandSaveKey)||'null');if(v&&typeof v==='object'){islandSave.level=Math.max(1,Math.min(3,Number(v.level)||1));islandSave.placed=Array.isArray(v.placed)?v.placed.filter(p=>p&&islandCatalog[p.item]&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<12):[]}}catch(e){}
+let islandSave={level:1,placed:[],reclaimed:[]};
+const oldIslandSlots=[{x:8.5,z:3.8},{x:11,z:3.8},{x:8.5,z:6.3},{x:11,z:6.3},{x:8.5,z:8.8},{x:11,z:8.8},{x:8.5,z:11.3},{x:11,z:11.3},{x:3.8,z:7.2},{x:6.3,z:7.2},{x:3.8,z:9.7},{x:6.3,z:9.7}];
+try{const v=JSON.parse(localStorage.getItem(islandSaveKey)||'null');if(v&&typeof v==='object'){islandSave.placed=Array.isArray(v.placed)?v.placed.filter(p=>p&&islandCatalog[p.item]).map(p=>({item:p.item,x:Number.isFinite(p.x)?p.x:(oldIslandSlots[p.slot]||{}).x,z:Number.isFinite(p.z)?p.z:(oldIslandSlots[p.slot]||{}).z,rotation:Number(p.rotation)||0})).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)):[];islandSave.reclaimed=Array.isArray(v.reclaimed)?v.reclaimed.filter(c=>c&&Number.isInteger(c.ix)&&Number.isInteger(c.iz)):[]}}catch(e){}
 let islandBuildGroup=new THREE.Group();scene.add(islandBuildGroup);
-const islandSlots=[{x:8.5,z:3.8},{x:11,z:3.8},{x:8.5,z:6.3},{x:11,z:6.3},{x:8.5,z:8.8},{x:11,z:8.8},{x:8.5,z:11.3},{x:11,z:11.3},{x:3.8,z:7.2},{x:6.3,z:7.2},{x:3.8,z:9.7},{x:6.3,z:9.7}];
+let islandReclaimGroup=new THREE.Group();scene.add(islandReclaimGroup);
+let islandGrid=null,islandBuildMode=false,islandBuildTab='building',islandSelectedItem=null,islandGhost=null,islandRotation=0;
+const ISLAND_GRID=1.5,ISLAND_GRID_Z=5.25,ISLAND_FILL_COST=700;
+const islandRaycaster=new THREE.Raycaster(),islandPointer=new THREE.Vector2(),islandGroundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+function islandGridPoint(point){return {x:Math.round(point.x/ISLAND_GRID)*ISLAND_GRID,z:ISLAND_GRID_Z+Math.round((point.z-ISLAND_GRID_Z)/ISLAND_GRID)*ISLAND_GRID}}
+function islandBaseLand(x,z){return Math.abs(x)<=15.2&&z>=-2.2&&z<=14.2&&!(Math.abs(x)<2.65&&z<4.8)}
+function islandHasLand(x,z){return islandBaseLand(x,z)||islandSave.reclaimed.some(c=>c.ix===Math.round(x/ISLAND_GRID)&&c.iz===Math.round((z-ISLAND_GRID_Z)/ISLAND_GRID))}
 function saveIsland(){try{localStorage.setItem(islandSaveKey,JSON.stringify(islandSave))}catch(e){}}
 function islandMaterial(c,rough=.72){return new THREE.MeshStandardMaterial({color:c,roughness:rough})}
 function makeIslandObject(item){
@@ -496,20 +508,27 @@ function makeIslandObject(item){
  }else{box(g,0,.38,0,1.15,.16,.38,wood);for(const x of [-.45,.45])for(const z of [-.12,.12])box(g,x,.18,z,.09,.38,.09,wood);box(g,0,.7,-.13,1.15,.12,.12,lightWood)}
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g;
 }
-function rebuildIslandObjects(){islandBuildGroup.clear();islandSave.placed.forEach(p=>{const pos=islandSlots[p.slot];if(!pos)return;const g=makeIslandObject(p.item);g.position.set(pos.x,0,pos.z);g.rotation.y=(p.rotation||0)*Math.PI/2;islandBuildGroup.add(g)})}
-function islandOpenSlots(){return islandSave.level===1?4:islandSave.level===2?8:12}
-function islandBuildHtml(tab='building'){
- const used=new Set(islandSave.placed.map(p=>p.slot)),open=islandOpenSlots(),free=Array.from({length:open},(_,i)=>i).filter(i=>!used.has(i)).length,zoneCost={2:15000,3:35000};
- let html='<div class="sub">扩建你的私人海岛。选择建筑或装饰后，系统会自动放到空地。当前版本提供基础建造与保存，后续可继续加入拖动摆放、移动和建筑升级。</div><div class="islandBuildStats"><span>🏝️ 岛屿 Lv.'+islandSave.level+'</span><span>🏗️ 已摆放 '+islandSave.placed.length+'</span><span>🟩 空位 '+free+'</span><span>🪙 '+Math.floor(state.coins).toLocaleString()+'</span></div>';
- html+='<div class="islandBuildTabs"><button onclick="window.openIslandBuild(\'building\')">🏠 功能建筑</button><button onclick="window.openIslandBuild(\'decor\')">🌴 装饰</button><button onclick="window.openIslandBuild(\'expand\')">🗺️ 扩建土地</button></div>';
- if(tab==='expand'){for(let lv=1;lv<=3;lv++){const active=islandSave.level>=lv,price=zoneCost[lv];html+='<div class="islandZone '+(active?'':'locked')+'"><b>'+(lv===1?'🏖️ 初始海岸':lv===2?'🌿 东侧花园':'⚓ 南侧港湾')+'</b><div class="sub">'+(lv===1?'开放 4 个建造位置':lv===2?'新增 4 个建造位置':'再新增 4 个建造位置')+'</div>'+(active?'<span class="price">已解锁</span>':'<button onclick="window.expandIsland('+lv+')" '+(islandSave.level!==lv-1?'disabled':'')+'>解锁 · '+price.toLocaleString()+' 金币</button>')+'</div>'}}
- else{Object.keys(islandCatalog).filter(k=>islandCatalog[k].type===tab).forEach(k=>{const d=islandCatalog[k];html+='<div class="islandBuildCard"><div class="islandBuildPreview">'+d.icon+'</div><div class="islandBuildInfo"><b>'+d.name+'</b><small>'+d.desc+'</small><small class="price">🪙 '+d.price.toLocaleString()+'</small></div><button onclick="window.buyIslandItem(\''+k+'\')">建造</button></div>'})}
- html+='<h2>岛屿布局</h2><div class="sub">已解锁 '+open+' / 12 个位置 · '+islandSave.placed.map(p=>islandCatalog[p.item].name).join('、')+'</div>';return html;
-}
-window.openIslandBuild=(tab='building')=>modal('🏝️ 岛屿建设中心',islandBuildHtml(tab));
-window.expandIsland=lv=>{const costs={2:15000,3:35000};if(lv!==islandSave.level+1||!costs[lv])return;if(state.coins<costs[lv]){toast('金币不足，无法扩建');return}state.coins-=costs[lv];money();islandSave.level=lv;saveIsland();rebuildIslandObjects();openIslandBuild('expand');toast('岛屿扩建成功！新增 4 个建造位置')};
-window.buyIslandItem=item=>{const d=islandCatalog[item];if(!d)return;const used=new Set(islandSave.placed.map(p=>p.slot)),slot=Array.from({length:islandOpenSlots()},(_,i)=>i).find(i=>!used.has(i));if(slot===undefined){toast('建造位置不足，请先扩建岛屿');return}if(state.coins<d.price){toast('金币不足');return}state.coins-=d.price;money();islandSave.placed.push({item,slot,rotation:0});saveIsland();rebuildIslandObjects();openIslandBuild(d.type);toast('建造完成：'+d.name)};
-$('islandBuildBtn').addEventListener('click',()=>openIslandBuild('building'));
+function rebuildIslandObjects(){islandBuildGroup.clear();islandSave.placed.forEach(p=>{const g=makeIslandObject(p.item);g.position.set(p.x,0,p.z);g.rotation.y=(p.rotation||0)*Math.PI/2;islandBuildGroup.add(g)});islandReclaimGroup.clear();islandSave.reclaimed.forEach(c=>{const tile=new THREE.Mesh(new THREE.BoxGeometry(ISLAND_GRID-.035,.36,ISLAND_GRID-.035),new THREE.MeshStandardMaterial({color:'#d8bd8d',roughness:.98,map:sandTexture}));tile.position.set(c.ix*ISLAND_GRID,-.20,ISLAND_GRID_Z+c.iz*ISLAND_GRID);tile.receiveShadow=true;tile.castShadow=true;islandReclaimGroup.add(tile)})}
+function islandObjectCanPlace(item,x,z){if(!islandHasLand(x,z))return false;const d=islandCatalog[item],min=d.type==='building'?1.75:1.05;return !islandSave.placed.some(p=>Math.hypot(p.x-x,p.z-z)<min)}
+function setIslandGhost(item){if(islandGhost){islandBuildGroup.remove(islandGhost);islandGhost=null}if(!item)return;islandGhost=makeIslandObject(item);islandGhost.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.48;o.material.depthWrite=false}});islandBuildGroup.add(islandGhost)}
+function updateIslandGhost(x,z){if(!islandGhost||!islandSelectedItem)return;const p=islandGridPoint(new THREE.Vector3(x,0,z));islandGhost.position.set(p.x,.04,p.z);islandGhost.rotation.y=islandRotation*Math.PI/2;const ok=islandObjectCanPlace(islandSelectedItem,p.x,p.z);islandGhost.traverse(o=>{if(o.isMesh&&o.material&&o.material.color)o.material.color.set(ok?'#55e6a5':'#ef6b6b')})}
+function islandPointerToWorld(e){const rect=world.getBoundingClientRect();islandPointer.x=((e.clientX-rect.left)/rect.width)*2-1;islandPointer.y=-((e.clientY-rect.top)/rect.height)*2+1;islandRaycaster.setFromCamera(islandPointer,buildCamera);const p=new THREE.Vector3();return islandRaycaster.ray.intersectPlane(islandGroundPlane,p)?p:null}
+function islandBuildClick(e){const raw=islandPointerToWorld(e);if(!raw)return;const p=islandGridPoint(raw);if(islandBuildTab==='expand'){if(islandBaseLand(p.x,p.z)){toast('这里已经是原有岛屿土地');return}if(Math.abs(p.x)>19.5||p.z<-9||p.z>19.5){toast('超出当前可填海范围');return}if(islandSave.reclaimed.some(c=>c.ix===Math.round(p.x/ISLAND_GRID)&&c.iz===Math.round((p.z-ISLAND_GRID_Z)/ISLAND_GRID))){toast('这块土地已经填好了');return}if(state.coins<ISLAND_FILL_COST){toast('金币不足，填海需要 '+ISLAND_FILL_COST+' 金币');return}state.coins-=ISLAND_FILL_COST;money();islandSave.reclaimed.push({ix:Math.round(p.x/ISLAND_GRID),iz:Math.round((p.z-ISLAND_GRID_Z)/ISLAND_GRID)});saveIsland();rebuildIslandObjects();renderIslandBuildPanel();toast('填海完成！新增一块可建造土地');return}
+ if(!islandSelectedItem){toast('先从左侧选择建筑或装饰');return}const d=islandCatalog[islandSelectedItem];if(!islandObjectCanPlace(islandSelectedItem,p.x,p.z)){toast('这里不能建造：请选土地并留出空间');return}if(state.coins<d.price){toast('金币不足');return}state.coins-=d.price;money();islandSave.placed.push({item:islandSelectedItem,x:p.x,z:p.z,rotation:islandRotation});saveIsland();rebuildIslandObjects();setIslandGhost(islandSelectedItem);toast('建造完成：'+d.name)}
+function renderIslandBuildPanel(){const panel=$('islandBuildPanel');if(!panel)return;const isFill=islandBuildTab==='expand';let html='<h2>🏝️ 岛屿上帝视角</h2><div class="sub">已建 '+islandSave.placed.length+' 栋 / 填海 '+islandSave.reclaimed.length+' 格 · 金币 '+Math.floor(state.coins).toLocaleString()+'</div><div class="buildPanelTabs"><button class="'+(islandBuildTab==='building'?'active':'')+'" onclick="window.setIslandBuildTab(&quot;building&quot;)">🏠 建筑装饰</button><button class="'+(isFill?'active':'')+'" onclick="window.setIslandBuildTab(&quot;expand&quot;)">🌊 自由填海</button></div>';
+ if(isFill)html+='<div class="buildPanelHint">点击海面网格即可填出一块新土地。每格 '+ISLAND_FILL_COST+' 金币；填好的土地会永久保存，也能继续摆放建筑。</div>';
+ else{html+='<div class="buildPanelHint">'+(islandSelectedItem?'当前选择：'+islandCatalog[islandSelectedItem].name+'。点击岛屿网格放置，绿色代表可放，红色代表不可放。':'先选择建筑或装饰，再点击地图放置。')+'</div><div class="buildItemGrid">';Object.keys(islandCatalog).forEach(k=>{const d=islandCatalog[k];html+='<button class="buildItemBtn '+(islandSelectedItem===k?'selected':'')+'" onclick="window.selectIslandBuildItem(&quot;'+k+'&quot;)"><span>'+d.icon+'</span><span>'+d.name+'<small>'+d.price.toLocaleString()+' 金币</small></span></button>'});html+='</div>'}
+ html+='<div class="buildPanelActions"><button onclick="window.rotateIslandBuild()">🔄 旋转</button><button onclick="window.exitIslandBuildMode()">完成 / 返回</button></div>';panel.innerHTML=html}
+window.setIslandBuildTab=tab=>{islandBuildTab=tab==='expand'?'expand':'building';islandSelectedItem=null;setIslandGhost(null);renderIslandBuildPanel()};
+window.selectIslandBuildItem=item=>{if(!islandCatalog[item])return;islandBuildTab='building';islandSelectedItem=item;islandRotation=0;setIslandGhost(item);renderIslandBuildPanel()};
+window.rotateIslandBuild=()=>{if(!islandSelectedItem)return;islandRotation=(islandRotation+1)%4;if(islandGhost)islandGhost.rotation.y=islandRotation*Math.PI/2};
+window.exitIslandBuildMode=()=>{if(!islandBuildMode)return;islandBuildMode=false;setIslandGhost(null);if(islandGrid){scene.remove(islandGrid);islandGrid.geometry.dispose();islandGrid.material.dispose();islandGrid=null}$('islandBuildPanel').style.display='none';$('hud').style.display='block';$('musicControl').style.display='flex';camera.position.set(islandSavedCamera.x,islandSavedCamera.y,islandSavedCamera.z);cameraYaw=islandSavedCamera.yaw;cameraPitch=islandSavedCamera.pitch;toast('已返回海岸视角')};
+let islandSavedCamera={x:0,y:1.7,z:8,yaw:0,pitch:-.12};
+window.enterIslandBuildMode=()=>{if(islandBuildMode)return;if(state.bite||state.cast){toast('钓鱼进行中，暂时不能进入建造模式');return}islandSavedCamera={x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:cameraYaw,pitch:cameraPitch};islandBuildMode=true;islandBuildTab='building';islandSelectedItem=null;islandRotation=0;setIslandGhost(null);$('modal').style.display='none';$('hud').style.display='none';$('musicControl').style.display='none';$('islandBuildPanel').style.display='block';const span=Math.max(42,30/(W/H));buildCamera.left=-span/2;buildCamera.right=span/2;buildCamera.top=span/(W/H)/2;buildCamera.bottom=-span/(W/H)/2;buildCamera.updateProjectionMatrix();buildCamera.position.set(0,42,5.25);buildCamera.up.set(0,0,-1);buildCamera.lookAt(0,0,5.25);islandGrid=new THREE.GridHelper(42,28,0x42c6d7,0x9bd5cf);islandGrid.position.set(0,.035,5.25);scene.add(islandGrid);renderIslandBuildPanel();toast('已切换上帝视角：选择建筑，点击网格放置')};
+function handleIslandBuildPointer(e){if(!islandBuildMode)return;const p=islandPointerToWorld(e);if(!p)return;if(islandBuildTab==='building'&&islandSelectedItem)updateIslandGhost(p.x,p.z);if(e.type==='pointerdown'&&e.button===0)islandBuildClick(e)}
+window.openIslandBuild=()=>window.enterIslandBuildMode();
+window.buyIslandItem=item=>window.selectIslandBuildItem(item);
+$('islandBuildBtn').addEventListener('click',()=>window.enterIslandBuildMode());
 rebuildIslandObjects();
 
 const state={x:0,y:0,angle:0,castAnim:0,reelAnim:0,coins:100000,boat:'小木船',speed:0,cast:false,bite:false,reeling:false,tension:28,fish:null,fishPower:0,fishPowerMax:0,lineTension:0,biteTimer:0,catchProgress:0,inventory:[],aquarium:[],listings:[],unlocked:1,rod:1,catchRevealTimer:0,walkCycle:0,moveBlend:0,rodSway:0,rodTilt:0,jumpHeight:0,jumpVelocity:0,fishPullTimer:1.5,fishPulling:false,rodKick:0,casting:false,castMeter:0,castDir:1,castLuck:1};
@@ -928,8 +947,8 @@ function castLine(){
 let reelPointer=false;function startReel(){if(!state.bite)return;reelPointer=true;state.reeling=true}function stopReel(){reelPointer=false;state.reeling=false}
 $('reel').onclick=()=>{if(state.bite)startReel()};$('reelBig').onpointerdown=e=>{e.preventDefault();startReel()};$('reelBig').onpointerup=stopReel;$('reelBig').onpointerleave=stopReel;$('reelBig').onpointercancel=stopReel;
 function landFish(){let f=state.fish;const oldDex=fishDex[f.kind]||{maxWeight:0,count:0};fishDex[f.kind]={maxWeight:Math.max(oldDex.maxWeight,f.weight),count:oldDex.count+1};saveFishDex();renderFishDex();state.fish=null;state.inventory.push(f);state.bite=false;state.cast=false;lastCastPoint=null;state.reeling=false;reelPointer=false;$('catchPanel').style.display='none';$('cast').style.display='block';$('reel').style.display='none';let sp=species[f.kind],mu=mutations[f.mutation];showRevealFishPreview(f);$('revealInfo').innerHTML='<span style="color:'+rarityColor(sp.rarity)+'">'+sp.name+' · '+mu.name+'</span><br>'+sp.rarity+'　·　'+f.weight.toFixed(2)+' kg　·　'+valueOf(f)+' 🪙';$('catchReveal').style.display='block';state.catchRevealTimer=3.2;}function failFish(){state.fish=null;state.bite=false;state.cast=false;lastCastPoint=null;state.reeling=false;reelPointer=false;$('catchPanel').style.display='none';$('cast').style.display='block';$('reel').style.display='none';toast('鱼线承受不住拉力，断线了！再试一次吧')}
-world.addEventListener('pointerdown',e=>{dragLook={id:e.pointerId,x:e.clientX,y:e.clientY};world.setPointerCapture(e.pointerId)});
-world.addEventListener('pointermove',e=>{if(!dragLook||dragLook.id!==e.pointerId)return;const dx=e.clientX-dragLook.x,dy=e.clientY-dragLook.y;dragLook.x=e.clientX;dragLook.y=e.clientY;cameraYaw-=dx*.004;cameraPitch=THREE.MathUtils.clamp(cameraPitch-dy*.003,-.85,.35)});
+world.addEventListener('pointerdown',e=>{if(islandBuildMode){e.preventDefault();handleIslandBuildPointer(e);return}dragLook={id:e.pointerId,x:e.clientX,y:e.clientY};world.setPointerCapture(e.pointerId)});
+world.addEventListener('pointermove',e=>{if(islandBuildMode){handleIslandBuildPointer(e);return}if(!dragLook||dragLook.id!==e.pointerId)return;const dx=e.clientX-dragLook.x,dy=e.clientY-dragLook.y;dragLook.x=e.clientX;dragLook.y=e.clientY;cameraYaw-=dx*.004;cameraPitch=THREE.MathUtils.clamp(cameraPitch-dy*.003,-.85,.35)});
 world.addEventListener('pointerup',e=>{if(dragLook&&dragLook.id===e.pointerId)dragLook=null});
 world.addEventListener('pointercancel',()=>dragLook=null);
 let joy={active:false,id:null,x:0,y:0};const joyEl=$('joystick'),stick=$('stick');
@@ -982,7 +1001,7 @@ function drawWorld(){
  bobber.rotation.z=Math.sin(t*4)*.12;
  }
  }
- renderer.render(scene,camera);
+ renderer.render(scene,islandBuildMode?buildCamera:camera);
 }
 function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;update(dt);drawWorld();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 })();
