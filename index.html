@@ -59,6 +59,15 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 @keyframes prizePop{from{opacity:0;transform:translateY(12px) scale(.85)}to{opacity:1;transform:none}}
 @media(max-width:600px){.gachaPools{gap:5px}.gachaPool{padding:9px 3px}.gachaPool b{font-size:11px}}
 .gearStars{display:flex;gap:2px;white-space:nowrap;line-height:1.1;margin:4px 0}.gearStars span{font-size:13px;color:#111827;text-shadow:0 0 1px #94a3b8}.gearStars span.lit{color:#facc15;text-shadow:0 0 5px #f59e0b99}.gearSlot .gearStars{justify-content:center}.fishinfo .gearStars{justify-content:flex-start}.gearGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.gearSlot{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;background:#ffffff0d;border:1px solid #ffffff30}.gearSlot.active{border:2px solid #fcd477;background:#23677a}.gearSlot span{font-size:25px}.gearSlot b{font-size:12px}.gearSlot small{font-size:10px;color:#c1d7e3;overflow-wrap:anywhere;text-align:center}@media(max-width:420px){.gearGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Compact seven-star row so it stays inside equipment cards on desktop and mobile. */
+.gearStars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;justify-items:center;gap:0;width:100%;max-width:100%;min-width:0;overflow:hidden;white-space:nowrap;line-height:1;margin:3px 0;box-sizing:border-box}
+.gearStars span{display:block;min-width:0;font-size:clamp(7px,2.1vw,10px);line-height:1;color:#111827;text-shadow:none;transform:none}
+.gearStars span.lit{color:#facc15;text-shadow:0 0 2px #f59e0b66}
+.gearSlot{min-width:0;overflow:hidden}
+.gearSlot .gearStars{max-width:88px}
+.fishinfo{min-width:0}
+.fishinfo .gearStars{max-width:112px;justify-items:start}
 </style></head>
 <body>
 <canvas id="world"></canvas>
