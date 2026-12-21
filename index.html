@@ -32,6 +32,8 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 #musicSlider{width:clamp(76px,17vw,118px);accent-color:#67e8f9;cursor:pointer}
 #musicLabel{font-size:11px;color:#d8f3fa;min-width:28px;text-align:right}
 @media(min-width:800px){#musicControl{right:24px;top:82px}}
+
+#fishDex{position:fixed;right:12px;top:330px;width:min(210px,32vw);max-height:34vh;overflow:auto;z-index:4;pointer-events:auto;background:#082f49eF;border:1px solid #ffffff35;border-radius:15px;padding:10px;box-shadow:0 8px 24px #001b2a55;backdrop-filter:blur(8px)}#fishDex h3{font-size:14px;margin:0 0 8px;color:#a5f3fc}#fishDex .dexrow{display:flex;align-items:center;gap:7px;padding:7px 2px;border-top:1px solid #ffffff20;font-size:11px}#fishDex .dexicon{font-size:21px;width:26px}#fishDex small{display:block;color:#c5dce7;font-size:10px;margin-top:2px}#talkNpc{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:4;display:none;pointer-events:auto;background:#0e7490;border:1px solid #a5f3fc;padding:11px 18px;border-radius:14px;white-space:nowrap;box-shadow:0 5px 20px #001b2a66}@media(max-width:799px){#fishDex{top:300px;right:8px;width:145px;max-height:30vh;padding:7px}#fishDex .dexrow{gap:4px;padding:5px 0}#talkNpc{bottom:165px;font-size:12px}}
 </style></head>
 <body>
 <canvas id="world"></canvas>
@@ -42,7 +44,8 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 </div>
 <div id="hud">
  <div id="top"><div class="panel"><div id="place">🏝️ 宁静海岸</div><div id="stats">3D 海岸村 · 第一人称探索</div></div><div class="panel"><div id="wallet">🪙 500</div><div id="boatLabel" class="sub">初级鱼竿</div></div></div>
- <div id="hint" class="panel">探索小型海岸地图：前方是木制码头，左侧小屋里住着 NPC 鱼商人。拖动画面转动视角；F 抛竿，按住 SPACE 收线。鱼钩必须落在水里才能开始钓鱼。</div>
+ <div id="fishDex"><h3>📖 鱼类图鉴 <span id="dexCount" style="float:right">0/5</span></h3><div id="dexRows"></div></div><button id="talkNpc" type="button">💬 E 与老渔夫交谈</button>
+<div id="hint" class="panel">探索小型海岸地图：前方是木制码头，左侧小屋里住着 NPC 鱼商人。拖动画面转动视角；F 抛竿，按住 SPACE 收线。鱼钩必须落在水里才能开始钓鱼。</div>
 
  <div id="joystick"><div id="stick"></div></div>
  <div id="actions"><button id="marketBtn">🧑‍🌾 鱼商人</button><button id="aquariumBtn">🐠 水族馆</button><button id="warehouseBtn">🎒 仓库</button><button id="jumpBtn">⬆️ 跳跃</button><button id="cast">🎣 抛竿</button><button id="reel" style="display:none">收线！</button><div id="keyHint">拖动画面转动视角 · F 抛竿 · 咬钩后按住 SPACE 收线</div></div>
@@ -183,7 +186,7 @@ function init3D(){
  box(hut,-.95,3.55,2.05,.12,.5,.12,timber);box(hut,.95,3.55,2.05,.12,.5,.12,timber);
  // warm interior lantern
  const lantern=cylinder(hut,1.55,2.15,.4,.12,.12,.35,mat('#f5c56b'));const lamp=new THREE.PointLight('#ffd58a',1.5,7);lamp.position.set(1.5,2.1,.4);hut.add(lamp);
- fishNpc=makeNpc();fishNpc.position.set(-.3,0,.15);hut.add(fishNpc);
+ fishNpc=makeNpc();fishNpc.scale.setScalar(1.55);fishNpc.position.set(-.3,0,1.62);hut.add(fishNpc);
  // small barrel and crates outside hut
  for(let i=0;i<2;i++){cylinder(scene,-8,.45,1+i*1.1,.42,.42,.9,wood,12);box(scene,-3.2,.3,-1.8+i*.75,.75,.6,.75,plank)}
  // Player aquarium display: wooden stand, glass tank, water and animated 3D fish.
@@ -248,6 +251,20 @@ const species=[
  {name:'月光鱼',emoji:'🐟',rarity:'史诗',base:900,weight:1.8,min:.5,max:3.5,color:'#c4b5fd'},
  {name:'彩虹鱼',emoji:'🐠',rarity:'传说',base:1800,weight:2,min:.6,max:4,color:'#f0abfc'}
 ];
+const dexKey='catchpets_fish_dex_v1';
+let fishDex={};
+try{fishDex=JSON.parse(localStorage.getItem(dexKey)||'{}')||{}}catch(e){fishDex={}}
+function saveFishDex(){try{localStorage.setItem(dexKey,JSON.stringify(fishDex))}catch(e){}}
+function renderFishDex(){
+ const rows=$('dexRows');if(!rows)return;
+ let caught=0;rows.innerHTML=species.map((s,i)=>{
+  const d=fishDex[i];if(d)caught++;
+  return '<div class="dexrow"><span class="dexicon">'+(d?s.emoji:'❔')+'</span><span style="flex:1"><b>'+(d?s.name:'未发现鱼种')+'</b><small>'+(d?'最大重量：'+d.maxWeight.toFixed(2)+' kg · '+d.count+' 次':'尚未钓到')+'</small></span></div>';
+ }).join('');
+ $('dexCount').textContent=caught+'/'+species.length;
+}
+renderFishDex();
+
 const mutations=[{name:'普通',mult:1,emoji:''},{name:'黄金',mult:3,emoji:'✨'},{name:'彩虹',mult:8,emoji:'🌈'},{name:'水晶',mult:5,emoji:'💎'}];
 let fish=[];function spawnFish(){fish=[];for(let i=0;i<38;i++){let a=Math.random()*Math.PI*2,d=90+Math.random()*620;fish.push({x:Math.cos(a)*d,y:Math.sin(a)*d,size:Math.random()<.17?3:Math.random()<.55?2:1,kind:Math.floor(Math.random()*species.length),weight:0,mutation:0})}}spawnFish();
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',2200)}
@@ -272,6 +289,18 @@ $('aquariumBtn').onclick=openAquarium;
 $('marketBtn').onclick=openNpcMarket;
 window.buyListing=i=>{let l=state.listings[i];if(!l)return;if(state.coins<l.price){toast('金币不足');return}state.coins-=l.price;state.inventory.push(l.fish);state.listings.splice(i,1);money();openPlayerMarket();toast('购买成功！鱼已放入仓库')};
 $('warehouseBtn').onclick=openInventory;
+
+function openFisherDialogue(){
+ modal('🧑‍🌾 老渔夫阿海','<div class="fishcard"><div class="fishicon">🧑‍🌾</div><div class="fishinfo"><b>老渔夫阿海</b><small>“欢迎来到宁静海岸！海面今天很平静，适合钓鱼。”</small></div></div><p>“每种鱼都有自己的习性。多去不同的水域试试，说不定能发现稀有品种。”</p><div class="row"><button onclick="window.fisherTalk(0)">🐟 我想卖鱼</button><button onclick="window.fisherTalk(1)">🎣 钓鱼有什么技巧？</button><button onclick="window.fisherTalk(2)">📖 查看鱼类图鉴</button></div>');
+}
+window.fisherTalk=n=>{if(n===0)openNpcMarket();else if(n===1)modal('🎣 老渔夫的小建议','<p>“抛竿时留意精准区域！鱼咬钩后，观察鱼力值和鱼线压力，别一直收线，适当松开让鱼缓一缓。”</p><button onclick="openNpcMarket()">看看收购价格</button>');else{renderFishDex();modal('📖 鱼类图鉴','<p>右侧图鉴会记录你钓过的鱼种和每种鱼的最大重量。继续探索，收集全部 '+species.length+' 种鱼吧！</p>')}};
+$('talkNpc').onclick=openFisherDialogue;
+function updateNpcInteraction(){
+ if(!camera||!fishNpc)return;
+ const dx=camera.position.x-(-6.3),dz=camera.position.z-2.42;
+ const near=Math.hypot(dx,dz)<4.6;
+ $('talkNpc').style.display=near&&!state.bite?'block':'none';
+}
 function makeCatch(){let chosen=fish[Math.floor(Math.random()*fish.length)];let s=species[chosen.kind];let weight=s.min+Math.pow(Math.random(),2.4)*(s.max-s.min);let mut=0,r=Math.random(),luck=state.castLuck||1;if(r<.012*luck)mut=3;else if(r<.045*luck)mut=2;else if(r<.12*luck)mut=1;state.fish={kind:chosen.kind,weight:weight,mutation:mut};state.bite=true;state.biteTimer=0;state.fishPowerMax=Math.round(35+weight*18);state.fishPower=state.fishPowerMax;state.lineTension=0;state.catchProgress=0;state.fishPullTimer=1.2+Math.random()*1.8;state.fishPulling=false;state.rodKick=0;$('lineLabel').textContent='🧵 鱼线压力：0%';$('lineMeterFill').style.width='0%';$('catchPanel').style.display='block';$('biteText').textContent='🐟 有鱼咬钩！ · '+weight.toFixed(2)+' kg';$('powerLabel').textContent='🐟 鱼力值：'+state.fishPower+' / '+state.fishPowerMax;$('fishPowerFill').style.width='100%';$('cast').style.display='none';$('reel').style.display='block';toast('有鱼咬钩了！鱼的身份尚未揭晓')}
 $('cast').onclick=castLine;
 $('jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(!state.bite&&state.jumpHeight<=.001)state.jumpVelocity=5.2;});
@@ -299,7 +328,7 @@ function castLine(){
 }
 let reelPointer=false;function startReel(){if(!state.bite)return;reelPointer=true;state.reeling=true}function stopReel(){reelPointer=false;state.reeling=false}
 $('reel').onclick=()=>{if(state.bite)startReel()};$('reelBig').onpointerdown=e=>{e.preventDefault();startReel()};$('reelBig').onpointerup=stopReel;$('reelBig').onpointerleave=stopReel;$('reelBig').onpointercancel=stopReel;
-function landFish(){let f=state.fish;state.fish=null;state.inventory.push(f);state.bite=false;state.cast=false;lastCastPoint=null;state.reeling=false;reelPointer=false;$('catchPanel').style.display='none';$('cast').style.display='block';$('reel').style.display='none';let sp=species[f.kind],mu=mutations[f.mutation];$('revealFish').textContent=sp.emoji+mu.emoji;$('revealInfo').innerHTML='<span style="color:'+rarityColor(sp.rarity)+'">'+sp.name+' · '+mu.name+'</span><br>'+sp.rarity+'　·　'+f.weight.toFixed(2)+' kg　·　'+valueOf(f)+' 🪙';$('catchReveal').style.display='block';state.catchRevealTimer=3.2;}function failFish(){state.fish=null;state.bite=false;state.cast=false;lastCastPoint=null;state.reeling=false;reelPointer=false;$('catchPanel').style.display='none';$('cast').style.display='block';$('reel').style.display='none';toast('鱼线承受不住拉力，断线了！再试一次吧')}
+function landFish(){let f=state.fish;const oldDex=fishDex[f.kind]||{maxWeight:0,count:0};fishDex[f.kind]={maxWeight:Math.max(oldDex.maxWeight,f.weight),count:oldDex.count+1};saveFishDex();renderFishDex();state.fish=null;state.inventory.push(f);state.bite=false;state.cast=false;lastCastPoint=null;state.reeling=false;reelPointer=false;$('catchPanel').style.display='none';$('cast').style.display='block';$('reel').style.display='none';let sp=species[f.kind],mu=mutations[f.mutation];$('revealFish').textContent=sp.emoji+mu.emoji;$('revealInfo').innerHTML='<span style="color:'+rarityColor(sp.rarity)+'">'+sp.name+' · '+mu.name+'</span><br>'+sp.rarity+'　·　'+f.weight.toFixed(2)+' kg　·　'+valueOf(f)+' 🪙';$('catchReveal').style.display='block';state.catchRevealTimer=3.2;}function failFish(){state.fish=null;state.bite=false;state.cast=false;lastCastPoint=null;state.reeling=false;reelPointer=false;$('catchPanel').style.display='none';$('cast').style.display='block';$('reel').style.display='none';toast('鱼线承受不住拉力，断线了！再试一次吧')}
 world.addEventListener('pointerdown',e=>{dragLook={id:e.pointerId,x:e.clientX,y:e.clientY};world.setPointerCapture(e.pointerId)});
 world.addEventListener('pointermove',e=>{if(!dragLook||dragLook.id!==e.pointerId)return;const dx=e.clientX-dragLook.x,dy=e.clientY-dragLook.y;dragLook.x=e.clientX;dragLook.y=e.clientY;cameraYaw-=dx*.004;cameraPitch=THREE.MathUtils.clamp(cameraPitch-dy*.003,-.85,.35)});
 world.addEventListener('pointerup',e=>{if(dragLook&&dragLook.id===e.pointerId)dragLook=null});
@@ -311,6 +340,7 @@ addEventListener('keydown',e=>{
  keys[e.key.toLowerCase()]=true;
  if(e.code==='Space'){e.preventDefault();if(!spaceHeld){spaceHeld=true;if(state.bite)startReel();else if(state.jumpHeight<=.001){state.jumpVelocity=5.2;}}}
  if(e.key.toLowerCase()==='f'){e.preventDefault();castLine()}
+ if(e.key.toLowerCase()==='e'&&$('talkNpc').style.display!=='none'&&!state.bite){e.preventDefault();openFisherDialogue()}
 });addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space'){e.preventDefault();spaceHeld=false;stopReel();}});window.addEventListener('blur',()=>{spaceHeld=false;stopReel()});
 let last=performance.now();function update(dt){const passiveIncome=aquariumIncomePerSecond()*dt;if(passiveIncome>0){state.coins+=passiveIncome;money()}if(state.jumpHeight>0||state.jumpVelocity>0){state.jumpVelocity-=13.5*dt;state.jumpHeight=Math.max(0,state.jumpHeight+state.jumpVelocity*dt);if(state.jumpHeight===0)state.jumpVelocity=0;}let dx=joy.x,dy=joy.y;if(keys.w||keys.arrowup)dy-=1;if(keys.s||keys.arrowdown)dy+=1;if(keys.a||keys.arrowleft)dx-=1;if(keys.d||keys.arrowright)dx+=1;if(keys.e){openNpcMarket();keys.e=false;}let len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}let speed=3.4;const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
  const right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));
@@ -337,7 +367,7 @@ function drawWorld(){
  camera.rotation.y=cameraYaw;
  camera.rotation.x=cameraPitch;
  if(water){const p=water.geometry.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),z=p.getZ(i);p.setY(i,Math.sin(x*.22+t*1.2)*.035+Math.cos(z*.28+t)*.025)}p.needsUpdate=true;water.geometry.computeVertexNormals()}
- if(fishNpc){fishNpc.position.y=Math.sin(t*1.7)*.025}
+ if(fishNpc){fishNpc.position.y=Math.sin(t*1.7)*.025;updateNpcInteraction()}
  aquariumFishMeshes.forEach((g,i)=>{const u=g.userData;g.position.x=u.baseX+Math.sin(t*u.speed+u.phase)*.38;g.position.y=u.baseY+Math.sin(t*2.2+u.phase)*.09;g.position.z=u.baseZ+Math.cos(t*u.speed*.8+u.phase)*.16;g.rotation.y=(Math.cos(t*u.speed+u.phase)>=0?0:Math.PI);g.children[1].rotation.y=Math.sin(t*9+u.phase)*.35;});
  if(rodGroup){rodGroup.rotation.z=state.rodSway+(state.reeling?Math.sin(t*22)*.035:0);rodGroup.rotation.x=(state.cast?-.2:0)+state.rodTilt+(state.bite?state.rodKick+(state.fishPulling?Math.sin(t*18)*.045:0):0);rodGroup.rotation.y=Math.sin(state.walkCycle)*state.moveBlend*.035;rodGroup.position.y=-.48+Math.abs(Math.sin(state.walkCycle*2))*.018*state.moveBlend;rodGroup.visible=true;}
  if(lineMesh&&bobber){
