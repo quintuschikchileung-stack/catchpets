@@ -29,6 +29,9 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 
 #musicControl{position:fixed;right:10px;top:72px;z-index:10;pointer-events:auto;display:flex;align-items:center;gap:8px;padding:8px 10px;background:#082f49eF;border:1px solid #ffffff40;border-radius:14px;box-shadow:0 6px 18px #001b2a55;backdrop-filter:blur(8px)}
 #musicToggle{width:38px;height:36px;padding:0;font-size:17px;display:grid;place-items:center}
+#musicSelect{max-width:132px;min-width:0;height:34px;padding:0 5px;border:1px solid #ffffff35;border-radius:9px;background:#164e63;color:#ecfeff;font-size:11px;outline:none}
+#musicSelect option{background:#164e63;color:#ecfeff}
+@media(max-width:480px){#musicControl{gap:5px;padding:6px}#musicSelect{max-width:112px;font-size:10px}#musicSlider{width:66px}}
 #musicSlider{width:clamp(76px,17vw,118px);accent-color:#67e8f9;cursor:pointer}
 #musicLabel{font-size:11px;color:#d8f3fa;min-width:28px;text-align:right}
 @media(min-width:800px){#musicControl{right:24px;top:82px}}
@@ -73,6 +76,9 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 <canvas id="world"></canvas>
 <div id="musicControl" aria-label="背景音乐控制">
  <button id="musicToggle" type="button" aria-label="静音背景音乐" title="静音 / 开启音乐">🔊</button>
+ <select id="musicSelect" aria-label="选择背景音乐" title="切换背景音乐">
+  <option value="coast">🌊 宁静海岸</option><option value="summer">☀️ 夏日海风</option><option value="sunset">🌅 日落爵士</option><option value="forest">🌿 森林漫游</option><option value="night">🌙 星空梦境</option>
+ </select>
  <input id="musicSlider" type="range" min="0" max="100" value="35" aria-label="背景音乐音量">
  <span id="musicLabel">35%</span>
 </div>
@@ -93,51 +99,81 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 (function(){
 const $=id=>document.getElementById(id),world=$('world');
 
-/* CatchPets original procedural island BGM + volume control */
-const musicUI={ctx:null,master:null,muted:false,volume:.35,timer:null,started:false};
-function initIslandMusic(){
+/* Five original procedural background themes + persistent music controls. */
+const musicTracks={
+ coast:{name:'宁静海岸',bpm:78,wave:'sine',lead:'triangle',chords:[[60,64,67],[57,60,64],[53,57,60],[55,59,62]],melody:[12,null,7,null,9,null,7,null,4,null,7,null,9,null,12,null],bass:[36,null,null,43,33,null,null,40,29,null,null,36,31,null,null,38],ambience:.028},
+ summer:{name:'夏日海风',bpm:106,wave:'triangle',lead:'triangle',chords:[[60,64,67],[65,69,72],[62,65,69],[67,71,74]],melody:[12,null,16,19,null,16,14,null,12,null,9,12,null,14,16,null],bass:[36,null,36,null,41,null,41,null,38,null,38,null,43,null,43,null],ambience:.018},
+ sunset:{name:'日落爵士',bpm:88,wave:'sine',lead:'triangle',chords:[[60,64,67,70],[57,60,64,67],[53,57,60,64],[55,59,62,65]],melody:[19,null,17,16,null,14,12,null,14,null,16,17,null,16,14,null],bass:[36,null,43,null,33,null,40,null,29,null,36,null,31,null,38,null],ambience:.012},
+ forest:{name:'森林漫游',bpm:94,wave:'sine',lead:'sine',chords:[[62,65,69],[57,60,64],[53,57,60],[60,64,67]],melody:[14,null,null,17,null,19,null,17,14,null,12,null,9,null,12,null],bass:[38,null,null,null,33,null,null,null,29,null,null,null,36,null,null,null],ambience:.025},
+ night:{name:'星空梦境',bpm:68,wave:'sine',lead:'sine',chords:[[57,60,64,67],[53,57,60,64],[55,59,62,65],[52,55,59,62]],melody:[24,null,null,19,null,null,16,null,19,null,null,14,null,null,12,null],bass:[33,null,null,null,29,null,null,null,31,null,null,null,28,null,null,null],ambience:.04}
+};
+const musicUI={ctx:null,master:null,muted:false,volume:.35,started:false,track:localStorage.getItem('catchpets_music_track')||'coast',scheduler:null,nextStepTime:0,step:0,noise:null};
+function midiHz(n){return 440*Math.pow(2,(n-69)/12)}
+function playMusicNote(freq,when,duration,kind,volume,track){
+ const ctx=musicUI.ctx,osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+ osc.type=kind;osc.frequency.setValueAtTime(freq,when);
+ filter.type='lowpass';filter.frequency.setValueAtTime(track==='night'?1100:kind==='sawtooth'?950:2600,when);
+ gain.gain.setValueAtTime(.0001,when);
+ gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.025);
+ gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+ osc.connect(filter);filter.connect(gain);gain.connect(musicUI.master);
+ osc.start(when);osc.stop(when+duration+.04);
+}
+function scheduleMusicStep(){
+ const ctx=musicUI.ctx,track=musicTracks[musicUI.track],step=musicUI.step,when=musicUI.nextStepTime;
+ const bar=Math.floor(step/16),pos=step%16,beat=60/track.bpm,eighth=beat/2;
+ if(pos%4===0){
+  const chord=track.chords[bar%track.chords.length];
+  chord.forEach((note,i)=>playMusicNote(midiHz(note),when,beat*2.0,track.wave,.012/(i===0?1:1.3),musicUI.track));
+ }
+ const bass=track.bass[pos];
+ if(bass!==null&&bass!==undefined)playMusicNote(midiHz(bass),when,beat*.8,'sine',.035,musicUI.track);
+ const melody=track.melody[pos];
+ if(melody!==null&&melody!==undefined){
+  const root=track.chords[bar%track.chords.length][0];
+  const note=root+melody-12;
+  playMusicNote(midiHz(note),when,eighth*(musicUI.track==='night'?1.7:1.05),track.lead,musicUI.track==='summer'?.027:.021,musicUI.track);
+ }
+ if(musicUI.track==='sunset'&&pos%4===2)playMusicNote(midiHz(track.chords[bar%4][2]+12),when,.16,'triangle',.008,musicUI.track);
+ musicUI.step=(step+1)%64;musicUI.nextStepTime+=eighth;
+}
+function startMusicEngine(){
  if(musicUI.started)return;
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  const ctx=new AC(),master=ctx.createGain();master.gain.value=musicUI.muted?0:musicUI.volume;master.connect(ctx.destination);
  musicUI.ctx=ctx;musicUI.master=master;musicUI.started=true;
- const chords=[[261.63,329.63,392],[196,246.94,293.66],[220,261.63,329.63],[174.61,220,261.63]];
- let bar=0;
- function playBar(){
-  if(ctx.state==='suspended')return;
-  const now=ctx.currentTime,ch=chords[bar%4];
-  ch.forEach((f,i)=>{
-   const o=ctx.createOscillator(),g=ctx.createGain();
-   o.type='sine';o.frequency.value=f;
-   g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(.035,now+.22);g.gain.exponentialRampToValueAtTime(.0001,now+2.25);
-   o.connect(g);g.connect(master);o.start(now);o.stop(now+2.3);
-  });
-  const notes=[ch[0]*2,ch[1]*2,ch[2]*2,ch[1]*2];
-  notes.forEach((f,i)=>{
-   const when=now+i*.66,o=ctx.createOscillator(),g=ctx.createGain(),filter=ctx.createBiquadFilter();
-   o.type='triangle';o.frequency.value=f;filter.type='lowpass';filter.frequency.value=1700;
-   g.gain.setValueAtTime(.0001,when);g.gain.linearRampToValueAtTime(.025,when+.025);g.gain.exponentialRampToValueAtTime(.0001,when+.78);
-   o.connect(filter);filter.connect(g);g.connect(master);o.start(when);o.stop(when+.82);
-  });
-  bar++;
- }
- // Soft ocean wash from filtered looping noise.
  const length=ctx.sampleRate*4,buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
- for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*.45;
+ for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*.35;
  const noise=ctx.createBufferSource(),lp=ctx.createBiquadFilter(),ng=ctx.createGain();
- noise.buffer=buffer;noise.loop=true;lp.type='lowpass';lp.frequency.value=620;ng.gain.value=.035;
- noise.connect(lp);lp.connect(ng);ng.connect(master);noise.start();
- playBar();musicUI.timer=setInterval(playBar,4000);
+ noise.buffer=buffer;noise.loop=true;lp.type='lowpass';lp.frequency.value=540;ng.gain.value=musicTracks[musicUI.track].ambience;
+ noise.connect(lp);lp.connect(ng);ng.connect(master);noise.start();musicUI.noise=ng;
+ musicUI.nextStepTime=ctx.currentTime+.12;musicUI.step=0;
+ musicUI.scheduler=setInterval(()=>{
+  if(ctx.state!=='running')return;
+  const active=musicTracks[musicUI.track];
+  musicUI.noise.gain.setTargetAtTime(active.ambience,ctx.currentTime,.35);
+  while(musicUI.nextStepTime<ctx.currentTime+.12)scheduleMusicStep();
+ },40);
+}
+function changeMusicTrack(id){
+ if(!musicTracks[id])return;
+ musicUI.track=id;localStorage.setItem('catchpets_music_track',id);
+ musicUI.step=0;
+ if(musicUI.ctx){musicUI.nextStepTime=musicUI.ctx.currentTime+.08;musicUI.noise.gain.setTargetAtTime(musicTracks[id].ambience,musicUI.ctx.currentTime,.2)}
+ updateMusicUI();
 }
 function updateMusicUI(){
- const btn=$('musicToggle'),slider=$('musicSlider'),label=$('musicLabel');
- if(!btn||!slider||!label)return;
+ const btn=$('musicToggle'),slider=$('musicSlider'),label=$('musicLabel'),select=$('musicSelect');
+ if(!btn||!slider||!label||!select)return;
  btn.textContent=musicUI.muted?'🔇':'🔊';btn.setAttribute('aria-label',musicUI.muted?'开启背景音乐':'静音背景音乐');
  slider.value=Math.round(musicUI.volume*100);label.textContent=Math.round(musicUI.volume*100)+'%';
- if(musicUI.master)musicUI.master.gain.setTargetAtTime(musicUI.muted?0:musicUI.volume,musicUI.ctx.currentTime,.06);
+ select.value=musicUI.track;
+ if(musicUI.master)musicUI.master.gain.setTargetAtTime(musicUI.muted?0:musicUI.volume,musicUI.ctx.currentTime,.08);
 }
-$('musicToggle').addEventListener('click',()=>{musicUI.muted=!musicUI.muted;initIslandMusic();if(musicUI.ctx&&musicUI.ctx.state==='suspended')musicUI.ctx.resume();updateMusicUI()});
-$('musicSlider').addEventListener('input',e=>{musicUI.volume=Number(e.target.value)/100;if(musicUI.volume>0)musicUI.muted=false;initIslandMusic();if(musicUI.ctx&&musicUI.ctx.state==='suspended')musicUI.ctx.resume();updateMusicUI()});
-const startMusicOnce=()=>{initIslandMusic();if(musicUI.ctx&&musicUI.ctx.state==='suspended')musicUI.ctx.resume();window.removeEventListener('pointerdown',startMusicOnce);window.removeEventListener('keydown',startMusicOnce)};
+$('musicToggle').addEventListener('click',()=>{musicUI.muted=!musicUI.muted;startMusicEngine();if(musicUI.ctx.state==='suspended')musicUI.ctx.resume();updateMusicUI()});
+$('musicSlider').addEventListener('input',e=>{musicUI.volume=Number(e.target.value)/100;if(musicUI.volume>0)musicUI.muted=false;startMusicEngine();if(musicUI.ctx.state==='suspended')musicUI.ctx.resume();updateMusicUI()});
+$('musicSelect').addEventListener('change',e=>{changeMusicTrack(e.target.value);startMusicEngine();if(musicUI.ctx.state==='suspended')musicUI.ctx.resume()});
+const startMusicOnce=()=>{startMusicEngine();if(musicUI.ctx&&musicUI.ctx.state==='suspended')musicUI.ctx.resume();window.removeEventListener('pointerdown',startMusicOnce);window.removeEventListener('keydown',startMusicOnce)};
 window.addEventListener('pointerdown',startMusicOnce,{once:true});window.addEventListener('keydown',startMusicOnce,{once:true});updateMusicUI();
 
 const THREE=window.THREE;
