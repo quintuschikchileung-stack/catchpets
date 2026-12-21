@@ -454,23 +454,114 @@ function init3D(){
 init3D();
 const state={x:0,y:0,angle:0,castAnim:0,reelAnim:0,coins:500,boat:'小木船',speed:0,cast:false,bite:false,reeling:false,tension:28,fish:null,fishPower:0,fishPowerMax:0,lineTension:0,biteTimer:0,catchProgress:0,inventory:[],aquarium:[],listings:[],unlocked:1,rod:1,catchRevealTimer:0,walkCycle:0,moveBlend:0,rodSway:0,rodTilt:0,jumpHeight:0,jumpVelocity:0,fishPullTimer:1.5,fishPulling:false,rodKick:0,casting:false,castMeter:0,castDir:1,castLuck:1};
 function makeAquariumFishMesh(f,index){
- const group=new THREE.Group(),palette=['#b7c7d2','#3da9d8','#f4b942','#9b8be8','#f06c9b'];
- const bodyMat=new THREE.MeshStandardMaterial({color:palette[f.kind%palette.length],roughness:.38,metalness:.08});
- const finMat=new THREE.MeshStandardMaterial({color:palette[f.kind%palette.length],roughness:.48,side:THREE.DoubleSide});
- const body=new THREE.Mesh(new THREE.SphereGeometry(.25,18,14),bodyMat);body.scale.set(1.45,.72,.62);group.add(body);
- const tail=new THREE.Mesh(new THREE.ConeGeometry(.17,.32,3),finMat);tail.position.x=-.48;tail.rotation.z=Math.PI/2;group.add(tail);
- const dorsal=new THREE.Mesh(new THREE.ConeGeometry(.12,.22,3),finMat);dorsal.position.set(-.02,.17,0);dorsal.rotation.z=.2;group.add(dorsal);
- const eyeMat=new THREE.MeshBasicMaterial({color:'#10212b'});for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),eyeMat);eye.position.set(.23,.035,side*.135);group.add(eye)}
- group.scale.setScalar(1.28);group.position.set(-1.25+(index%3)*1.25,.68+Math.floor(index/3)*.35,(index%2?-.5:.5));group.userData={baseX:group.position.x,baseY:group.position.y,baseZ:group.position.z,phase:index*1.7,speed:.35+index*.07,direction:index%2?1:-1};return group;
+ // Five bespoke fish silhouettes inspired by the user's reference sheet.
+ const group=new THREE.Group(),kind=((f.kind||0)%5);
+ const designs=[
+  {body:'#d8c77b',back:'#8c873f',belly:'#fff0bd',fin:'#e9b83d',pattern:'gold',length:1.05,height:.72},
+  {body:'#d99a91',back:'#a94f50',belly:'#f5d9d2',fin:'#c87978',pattern:'red',length:1.02,height:.78},
+  {body:'#c8d5dc',back:'#8497a3',belly:'#f3f7f8',fin:'#aabac3',pattern:'ribbon',length:1.48,height:.34},
+  {body:'#58727d',back:'#203d4a',belly:'#d6e0e1',fin:'#3c5965',pattern:'blue',length:1.22,height:.55},
+  {body:'#98724d',back:'#60452f',belly:'#c5a47b',fin:'#805b3c',pattern:'spots',length:1.02,height:.86}
+ ][kind];
+ const material=(color,roughness=.42,metalness=.04)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+ const bodyMat=material(designs.body,.34,.12),backMat=material(designs.back,.48,.08),bellyMat=material(designs.belly,.5,.02),finMat=new THREE.MeshStandardMaterial({color:designs.fin,roughness:.5,side:THREE.DoubleSide});
+ const L=designs.length,H=designs.height;
+ // Sculpted oval body with a slightly tapered head and fuller shoulder.
+ const body=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),bodyMat);
+ body.scale.set(.56*L,.34*H,.235*H);group.add(body);
+ const back=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),backMat);
+ back.scale.set(.43*L,.22*H,.218*H);back.position.set(-.035*L,.16*H,0);group.add(back);
+ const belly=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),bellyMat);
+ belly.scale.set(.39*L,.14*H,.205*H);belly.position.set(.015*L,-.19*H,0);group.add(belly);
+ // Rounded snout and lower jaw.
+ const snout=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),bodyMat);
+ snout.scale.set(.16*L,.115*H,.15*H);snout.position.set(.49*L,-.005*H,0);group.add(snout);
+ const jaw=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),bellyMat);
+ jaw.scale.set(.13*L,.055*H,.125*H);jaw.position.set(.49*L,-.09*H,0);group.add(jaw);
+ // Thin, curved fin shapes built from a clean silhouette.
+ function fin(points,material,parent=group){
+  const shape=new THREE.Shape();shape.moveTo(points[0][0],points[0][1]);
+  for(let i=1;i<points.length;i++)shape.lineTo(points[i][0],points[i][1]);
+  shape.closePath();
+  const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape,12),material);mesh.material.side=THREE.DoubleSide;parent.add(mesh);return mesh;
+ }
+ // Tail pivot is deliberately child #1; the aquarium animation swings it.
+ const tailPivot=new THREE.Group();tailPivot.position.set(-.49*L,0,0);group.add(tailPivot);
+ fin([[0,0],[-.16*L,.2*H],[-.25*L,.31*H],[-.22*L,.05*H],[-.25*L,-.3*H],[-.15*L,-.19*H]],finMat,tailPivot);
+ // Dorsal and anal fins.
+ fin([[-.28*L,.2*H],[-.16*L,.34*H],[.04*L,.3*H],[.2*L,.2*H]],finMat);
+ fin([[-.27*L,-.2*H],[-.12*L,-.31*H],[.08*L,-.25*H]],finMat);
+ // Pectoral fins on both visible sides.
+ for(const side of [-1,1]){
+  const p=fin([[.12*L,.015*H],[.02*L,-.13*H],[-.12*L,-.31*H],[.06*L,-.22*H]],finMat);
+  p.position.z=side*.205*H;p.rotation.x=side*.12;
+ }
+ // Eyes, pupils, and subtle gill arcs on both sides.
+ const eyeWhite=material('#fff7e8',.22),pupilMat=material('#17232b',.18),gillMat=material(kind===1?'#a75e5b':'#64727a',.55);
+ for(const side of [-1,1]){
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.052*H,16,12),eyeWhite);eye.position.set(.34*L,.105*H,side*.19*H);group.add(eye);
+  const pupil=new THREE.Mesh(new THREE.SphereGeometry(.027*H,12,10),pupilMat);pupil.position.set(.355*L,.11*H,side*.225*H);group.add(pupil);
+  const glint=new THREE.Mesh(new THREE.SphereGeometry(.009*H,8,8),material('#ffffff',.15));glint.position.set(.365*L,.125*H,side*.24*H);group.add(glint);
+  const gillCurve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(.22*L,.18*H,side*.2*H),new THREE.Vector3(.12*L,.02*H,side*.24*H),new THREE.Vector3(.2*L,-.17*H,side*.2*H));
+  const gill=new THREE.Mesh(new THREE.TubeGeometry(gillCurve,14,.009*H,6,false),gillMat);group.add(gill);
+ }
+ // Species-specific markings: gold scales, red flank bands, ribbonfish sheen,
+ // dark blue back bars, or the characteristic grouper spots.
+ if(designs.pattern==='gold'){
+  for(let row=0;row<3;row++)for(let col=0;col<5;col++){
+   const x=(-.22+col*.105)*L,y=(.02+row*.075)*H;
+   const scale=new THREE.Mesh(new THREE.SphereGeometry(.018*H,8,6),material('#fff0a6',.35,.16));
+   scale.scale.set(1.4,.7,.35);scale.position.set(x,y,.222*H);group.add(scale);
+  }
+  fin([[.12*L,.27*H],[.02*L,.44*H],[-.1*L,.27*H]],finMat);
+ }else if(designs.pattern==='red'){
+  for(let i=0;i<4;i++){
+   const stripe=new THREE.Mesh(new THREE.TorusGeometry(.22*H,.008*H,5,24,Math.PI*.72),material('#b75f60',.5));
+   stripe.position.set((.13-i*.11)*L,.005*H,.226*H);stripe.rotation.y=Math.PI/2;stripe.rotation.z=.1;group.add(stripe);
+  }
+  fin([[-.25*L,.25*H],[-.1*L,.42*H],[.12*L,.29*H]],finMat);
+ }else if(designs.pattern==='ribbon'){
+  for(let i=0;i<7;i++){
+   const rib=fin([[-.38*L,(.18-i*.055)*H],[-.32*L,(.12-i*.055)*H],[-.22*L,(.16-i*.055)*H]],material('#8fa4b0',.4));
+   rib.position.z=.225*H;
+  }
+  fin([[-.42*L,.12*H],[-.34*L,.29*H],[-.2*L,.25*H]],finMat);
+ }else if(designs.pattern==='blue'){
+  for(let i=0;i<4;i++){
+   const bar=fin([[(.12-i*.13)*L,.2*H],[(.06-i*.13)*L,0],[(.12-i*.13)*L,-.2*H]],material('#263f4b',.42));
+   bar.position.z=.226*H;
+  }
+  fin([[-.25*L,.2*H],[-.12*L,.36*H],[.14*L,.27*H]],finMat);
+ }else{
+  for(let i=0;i<26;i++){
+   const a=((i*17)%100)/100*Math.PI*2,rx=.36*L*Math.cos(a),ry=.22*H*Math.sin(a);
+   const spot=new THREE.Mesh(new THREE.SphereGeometry(.018*H+(i%3)*.004*H,8,6),material(i%4?'#694b32':'#d1ae7d',.7));
+   spot.scale.set(1.15,1,.42);spot.position.set(rx,ry,.226*H);group.add(spot);
+  }
+  fin([[.05*L,.29*H],[-.08*L,.43*H],[-.25*L,.28*H]],finMat);
+ }
+ // Small mouth line and whisker-like barbels for the long silver fish.
+ const mouth=new THREE.Mesh(new THREE.TorusGeometry(.055*H,.006*H,5,16,Math.PI),material('#5a6266',.55));
+ mouth.position.set(.55*L,-.035*H,0);mouth.rotation.y=Math.PI/2;group.add(mouth);
+ if(kind===2){
+  for(const side of [-1,1]){
+   const barb=new THREE.Mesh(new THREE.CylinderGeometry(.004,.002,.19*H,5),finMat);
+   barb.position.set(.53*L,.16*H,side*.045*H);barb.rotation.z=-.45;group.add(barb);
+  }
+ }
+ group.scale.setScalar(1.18);
+ group.position.set(-1.25+(index%3)*1.25,.68+Math.floor(index/3)*.35,(index%2?-.5:.5));
+ group.userData={baseX:group.position.x,baseY:group.position.y,baseZ:group.position.z,phase:index*1.7,speed:.35+index*.07,direction:index%2?1:-1};
+ return group;
 }
 function syncAquariumFish3D(){if(!aquarium3DGroup)return;aquariumFishMeshes.forEach(g=>aquarium3DGroup.remove(g));aquariumFishMeshes=[];state.aquarium.forEach((f,i)=>{const g=makeAquariumFishMesh(f,i);aquarium3DGroup.add(g);aquariumFishMeshes.push(g)})}
 function aquariumIncomePerSecond(){return state.aquarium.reduce((sum,f)=>sum+valueOf(f)*.01,0)}
 const species=[
- {name:'银鲭鱼',emoji:'🐟',rarity:'普通',base:90,weight:2,min:.7,max:3.2,color:'#cbd5e1'},
- {name:'蓝鳍鱼',emoji:'🐠',rarity:'少见',base:180,weight:3,min:1.2,max:5,color:'#38bdf8'},
- {name:'金色鲤鱼',emoji:'🐡',rarity:'稀有',base:420,weight:2.5,min:.8,max:4,color:'#fbbf24'},
- {name:'月光鱼',emoji:'🐟',rarity:'史诗',base:900,weight:1.8,min:.5,max:3.5,color:'#c4b5fd'},
- {name:'彩虹鱼',emoji:'🐠',rarity:'传说',base:1800,weight:2,min:.6,max:4,color:'#f0abfc'}
+ {name:'金鳞黄鱼',emoji:'🐟',rarity:'普通',base:90,weight:2,min:.7,max:3.2,color:'#d8c77b'},
+ {name:'赤鳞鲷鱼',emoji:'🐠',rarity:'少见',base:180,weight:3,min:1.2,max:5,color:'#d99a91'},
+ {name:'银带鱼',emoji:'🐟',rarity:'稀有',base:420,weight:2.5,min:.8,max:4,color:'#c8d5dc'},
+ {name:'蓝背鲭鱼',emoji:'🐟',rarity:'史诗',base:900,weight:1.8,min:.5,max:3.5,color:'#58727d'},
+ {name:'斑点石斑',emoji:'🐡',rarity:'传说',base:1800,weight:2,min:.6,max:4,color:'#98724d'}
 ];
 const dexKey='catchpets_fish_dex_v1';
 let fishDex={};
