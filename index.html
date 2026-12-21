@@ -58,7 +58,7 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 .gachaPrize b{display:block;font-size:13px;margin-top:5px}.gachaPrize small{color:#d5e8ef;font-size:10px}
 @keyframes prizePop{from{opacity:0;transform:translateY(12px) scale(.85)}to{opacity:1;transform:none}}
 @media(max-width:600px){.gachaPools{gap:5px}.gachaPool{padding:9px 3px}.gachaPool b{font-size:11px}}
-.gearGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.gearSlot{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;background:#ffffff0d;border:1px solid #ffffff30}.gearSlot.active{border:2px solid #fcd477;background:#23677a}.gearSlot span{font-size:25px}.gearSlot b{font-size:12px}.gearSlot small{font-size:10px;color:#c1d7e3;overflow-wrap:anywhere;text-align:center}@media(max-width:420px){.gearGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gearStars{display:flex;gap:2px;white-space:nowrap;line-height:1.1;margin:4px 0}.gearStars span{font-size:13px;color:#111827;text-shadow:0 0 1px #94a3b8}.gearStars span.lit{color:#facc15;text-shadow:0 0 5px #f59e0b99}.gearSlot .gearStars{justify-content:center}.fishinfo .gearStars{justify-content:flex-start}.gearGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.gearSlot{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;background:#ffffff0d;border:1px solid #ffffff30}.gearSlot.active{border:2px solid #fcd477;background:#23677a}.gearSlot span{font-size:25px}.gearSlot b{font-size:12px}.gearSlot small{font-size:10px;color:#c1d7e3;overflow-wrap:anywhere;text-align:center}@media(max-width:420px){.gearGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body>
 <canvas id="world"></canvas>
@@ -370,30 +370,60 @@ state.gearOwned=gearSave.owned&&typeof gearSave.owned==='object'?gearSave.owned:
 state.equipped=gearSave.equipped&&typeof gearSave.equipped==='object'?gearSave.equipped:{};
 state.gachaBag=gearSave.gachaBag&&typeof gearSave.gachaBag==='object'?gearSave.gachaBag:{};
 state.gachaPity=gearSave.gachaPity&&typeof gearSave.gachaPity==='object'?gearSave.gachaPity:{};
+state.gearShards=gearSave.shards&&typeof gearSave.shards==='object'?gearSave.shards:{};
+state.gearStars=gearSave.stars&&typeof gearSave.stars==='object'?gearSave.stars:{};
 gearKeys.forEach(k=>{
  if(!state.gearOwned[k]||typeof state.gearOwned[k]!=='object')state.gearOwned[k]={};
+ if(!state.gearShards[k]||typeof state.gearShards[k]!=='object')state.gearShards[k]={};
+ if(!state.gearStars[k]||typeof state.gearStars[k]!=='object')state.gearStars[k]={};
  if(!Number.isFinite(state.gachaPity[k]))state.gachaPity[k]=0;
  if(!Number.isFinite(state.gachaBag[k]))state.gachaBag[k]=0;
  if(!state.gearOwned[k][starterGear[k]])state.gearOwned[k][starterGear[k]]=1;
  if(!state.equipped[k]||!state.gearOwned[k][state.equipped[k]])state.equipped[k]=starterGear[k];
+ Object.keys(state.gearOwned[k]).forEach(name=>{if(!Number.isFinite(state.gearStars[k][name]))state.gearStars[k][name]=0;if(!Number.isFinite(state.gearShards[k][name]))state.gearShards[k][name]=0});
 });
-function saveGear(){try{localStorage.setItem(gearSaveKey,JSON.stringify({owned:state.gearOwned,equipped:state.equipped,gachaBag:state.gachaBag,gachaPity:state.gachaPity}))}catch(e){}}
+if(gearSave.duplicateConversionV!==2){
+ const shardValue={普通:5,少见:10,稀有:25,史诗:50};
+ gearKeys.forEach(k=>Object.entries(state.gearOwned[k]).forEach(([name,count])=>{
+  const extra=Math.max(0,(Number(count)||1)-1),item=gearSlots[k].items.find(x=>x[0]===name),rarity=item?item[2]:'普通';
+  if(extra)state.gearShards[k][name]=(state.gearShards[k][name]||0)+extra*(shardValue[rarity]||5);
+  state.gearOwned[k][name]=1;
+ }));
+}
+function saveGear(){try{localStorage.setItem(gearSaveKey,JSON.stringify({owned:state.gearOwned,equipped:state.equipped,gachaBag:state.gachaBag,gachaPity:state.gachaPity,shards:state.gearShards,stars:state.gearStars,duplicateConversionV:2}))}catch(e){}}
 saveGear();
 let selectedGachaPool='rod',gachaBusy=false,selectedGearSlot='rod';
 function gearTier(slot){const item=gearSlots[slot].items.findIndex(x=>x[0]===state.equipped[slot]);return Math.max(0,item)}
-function gearBonus(slot){return gearTier(slot)*.08}
+function gearBonus(slot){const name=state.equipped[slot],stars=state.gearStars[slot][name]||0;return gearTier(slot)*.08+stars*.025}
+function gearStarHtml(slot,name){
+ const level=Math.max(0,Math.min(7,state.gearStars[slot][name]||0));
+ return '<div class="gearStars" aria-label="'+level+' / 7 星">'+Array.from({length:7},(_,i)=>'<span class="'+(i<level?'lit':'')+'">★</span>').join('')+'</div>';
+}
+function gearUpgradeCost(level){return [10,20,35,55,80,110][level]||0}
+function upgradeGear(slot,name){
+ if(!gearSlots[slot]||!state.gearOwned[slot][name])return;
+ const level=state.gearStars[slot][name]||0;
+ if(level>=7){toast('已经达到最高 7 星！');return}
+ const cost=gearUpgradeCost(level),have=state.gearShards[slot][name]||0;
+ if(have<cost){toast('碎片不足，还需要 '+(cost-have)+' 个');return}
+ state.gearShards[slot][name]=have-cost;state.gearStars[slot][name]=level+1;
+ saveGear();openEquipment();toast(name+' 升至 '+(level+1)+' 星！');
+}
+window.upgradeGear=upgradeGear;
 function openEquipment(){
  const slots=gearKeys.map(k=>{
-  const g=gearSlots[k],current=state.equipped[k],owned=Object.keys(state.gearOwned[k]);
-  return '<button class="gearSlot '+(selectedGearSlot===k?'active':'')+'" onclick="selectGearSlot(\''+k+'\')"><span>'+g.icon+'</span><b>'+g.name+'</b><small>'+current+'</small></button>';
+  const g=gearSlots[k],current=state.equipped[k];
+  return '<button class="gearSlot '+(selectedGearSlot===k?'active':'')+'" onclick="selectGearSlot(\''+k+'\')"><span>'+g.icon+'</span><b>'+g.name+'</b><small>'+current+'</small>'+gearStarHtml(k,current)+'</button>';
  }).join('');
  const g=gearSlots[selectedGearSlot],owned=Object.entries(state.gearOwned[selectedGearSlot]);
- const items=owned.map(([name,count])=>{
+ const items=owned.map(([name])=>{
   const data=g.items.find(x=>x[0]===name)||[name,g.icon,'普通'];
-  const equipped=state.equipped[selectedGearSlot]===name;
-  return '<div class="fishcard"><div class="fishicon">'+data[1]+'</div><div class="fishinfo"><b style="color:'+rarityColor(data[2])+'">'+name+'</b><small>'+data[2]+' · 拥有 '+count+' 件'+(equipped?' · 当前佩戴':'')+'</small></div>'+(equipped?'<span class="price">已装备</span>':'<button onclick="equipGear(\''+selectedGearSlot+'\',\''+name+'\')">佩戴</button>')+'</div>';
+  const equipped=state.equipped[selectedGearSlot]===name,level=state.gearStars[selectedGearSlot][name]||0;
+  const shards=state.gearShards[selectedGearSlot][name]||0,cost=gearUpgradeCost(level);
+  const upgrade=level>=7?'<span class="price">已达最高 7 星</span>':'<button onclick="upgradeGear(\''+selectedGearSlot+'\',\''+name+'\')" '+(shards<cost?'disabled':'')+'>升星 · '+cost+' 碎片</button>';
+  return '<div class="fishcard"><div class="fishicon">'+data[1]+'</div><div class="fishinfo"><b style="color:'+rarityColor(data[2])+'">'+name+'</b>'+gearStarHtml(selectedGearSlot,name)+'<small>'+data[2]+' · 碎片 '+shards+(equipped?' · 当前佩戴':'')+'</small></div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">'+(equipped?'<span class="price">已装备</span>':'<button onclick="equipGear(\''+selectedGearSlot+'\',\''+name+'\')">佩戴</button>')+upgrade+'</div></div>';
  }).join('');
- modal('🎒 角色装备','<div class="sub">开局必须佩戴六个部位。你已自动获得并佩戴一整套基础装备。抽到新装备后，可以在这里替换；装备与抽奖记录会保存在当前浏览器。</div><div class="gearGrid">'+slots+'</div><h2>'+g.icon+' '+g.name+' · 当前：'+state.equipped[selectedGearSlot]+'</h2><div class="sub">'+g.desc+'</div>'+items);
+ modal('🎒 角色装备','<div class="sub">重复抽到已拥有的装备，会转化为该装备专属碎片。消耗碎片可以升星，最高 7 星；黑色星星代表未升级，黄色星星代表已升级。升星会增强装备效果。</div><div class="gearGrid">'+slots+'</div><h2>'+g.icon+' '+g.name+' · 当前：'+state.equipped[selectedGearSlot]+'</h2><div class="sub">'+g.desc+'。每件装备的碎片独立计算。</div>'+items);
 }
 window.openEquipment=openEquipment;
 window.selectGearSlot=k=>{if(!gearSlots[k])return;selectedGearSlot=k;openEquipment()};
@@ -412,9 +442,18 @@ function rollGacha(key,forceRare){
  if(pity>=19)rarity='史诗';
  const choices=items.filter(x=>x[2]===rarity),item=choices[Math.floor(Math.random()*choices.length)];
  state.gachaPity[key]=rarity==='史诗'?0:pity+1;
- state.gearOwned[key][item[0]]=(state.gearOwned[key][item[0]]||0)+1;
+ const owned=state.gearOwned[key][item[0]]||0;
+ let shards=0;
+ if(owned>0){
+  shards=({普通:5,少见:10,稀有:25,史诗:50}[rarity]||5);
+  state.gearShards[key][item[0]]=(state.gearShards[key][item[0]]||0)+shards;
+ }else{
+  state.gearOwned[key][item[0]]=1;
+  state.gearStars[key][item[0]]=0;
+  state.gearShards[key][item[0]]=0;
+ }
  saveGear();
- return {name:item[0],icon:item[1],rarity,slot:key};
+ return {name:item[0],icon:item[1],rarity,slot:key,duplicate:owned>0,shards};
 }
 window.startGacha=count=>{
  if(gachaBusy)return;
@@ -427,7 +466,7 @@ window.startGacha=count=>{
  setTimeout(()=>{
   stage.classList.remove('rolling');$('gachaStageTitle').textContent='恭喜获得装备！';$('gachaStageSub').textContent='本次获得 '+results.length+' 件'+gearSlots[selectedGachaPool].name;
   $('gachaOrb').textContent='✨';
-  $('gachaResult').innerHTML=results.map(x=>'<div class="gachaPrize"><div style="font-size:32px">'+x.icon+'</div><b style="color:'+rarityColor(x.rarity)+'">'+x.name+'</b><small>'+x.rarity+' · '+gearSlots[x.slot].name+'</small></div>').join('');
+  $('gachaResult').innerHTML=results.map(x=>'<div class="gachaPrize"><div style="font-size:32px">'+x.icon+'</div><b style="color:'+rarityColor(x.rarity)+'">'+x.name+'</b><small>'+x.rarity+' · '+gearSlots[x.slot].name+'</small>'+(x.duplicate?'<div style="color:#fde68a;font-weight:900;margin-top:6px">重复转化 +'+x.shards+' 碎片</div>':'<div style="color:#86efac;font-weight:900;margin-top:6px">首次获得</div>')+'</div>').join('');
   $('gachaStageClose').style.display='block';
   $('gachaStageClose').onclick=()=>{$('gachaStage').classList.remove('show');gachaBusy=false;openGacha()};
  },1250);
