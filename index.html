@@ -461,7 +461,6 @@ function init3D(){
 init3D();
 
 /* Island expansion, functional buildings and 3D decorations. */
-const islandSaveKey='catchpets_island_build_v1';
 const islandCatalog={
  aquarium:{name:'海滨水族馆',icon:'🐠',type:'building',price:18000,desc:'展示海洋收藏，提升岛屿发展度。',color:'#42a6b9'},
  restaurant:{name:'海鲜餐厅',icon:'🍲',type:'building',price:14000,desc:'热闹的海边餐厅，后续可接入经营收益。',color:'#c87843'},
@@ -475,8 +474,6 @@ const islandCatalog={
  bench:{name:'木制长椅',icon:'🪑',type:'decor',price:800,desc:'适合休息的海边长椅。',color:'#9b704a'}
 };
 let islandSave={level:1,placed:[],reclaimed:[]};
-const oldIslandSlots=[{x:8.5,z:3.8},{x:11,z:3.8},{x:8.5,z:6.3},{x:11,z:6.3},{x:8.5,z:8.8},{x:11,z:8.8},{x:8.5,z:11.3},{x:11,z:11.3},{x:3.8,z:7.2},{x:6.3,z:7.2},{x:3.8,z:9.7},{x:6.3,z:9.7}];
-try{const v=JSON.parse(localStorage.getItem(islandSaveKey)||'null');if(v&&typeof v==='object'){islandSave.placed=Array.isArray(v.placed)?v.placed.filter(p=>p&&islandCatalog[p.item]).map(p=>({item:p.item,x:Number.isFinite(p.x)?p.x:(oldIslandSlots[p.slot]||{}).x,z:Number.isFinite(p.z)?p.z:(oldIslandSlots[p.slot]||{}).z,rotation:Number(p.rotation)||0})).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)):[];islandSave.reclaimed=Array.isArray(v.reclaimed)?v.reclaimed.filter(c=>c&&Number.isInteger(c.ix)&&Number.isInteger(c.iz)):[]}}catch(e){}
 let islandBuildGroup=new THREE.Group();scene.add(islandBuildGroup);
 let islandReclaimGroup=new THREE.Group();scene.add(islandReclaimGroup);
 let islandGrid=null,islandBuildMode=false,islandBuildTab='building',islandSelectedItem=null,islandGhost=null,islandRotation=0;
@@ -485,7 +482,7 @@ const islandRaycaster=new THREE.Raycaster(),islandPointer=new THREE.Vector2(),is
 function islandGridPoint(point){return {x:Math.round(point.x/ISLAND_GRID)*ISLAND_GRID,z:ISLAND_GRID_Z+Math.round((point.z-ISLAND_GRID_Z)/ISLAND_GRID)*ISLAND_GRID}}
 function islandBaseLand(x,z){return Math.abs(x)<=15.2&&z>=-2.2&&z<=14.2&&!(Math.abs(x)<2.65&&z<4.8)}
 function islandHasLand(x,z){return islandBaseLand(x,z)||islandSave.reclaimed.some(c=>c.ix===Math.round(x/ISLAND_GRID)&&c.iz===Math.round((z-ISLAND_GRID_Z)/ISLAND_GRID))}
-function saveIsland(){try{localStorage.setItem(islandSaveKey,JSON.stringify(islandSave))}catch(e){}}
+function saveIsland(){/* Island construction exists only for this active game session. */}
 function islandMaterial(c,rough=.72){return new THREE.MeshStandardMaterial({color:c,roughness:rough})}
 function makeIslandObject(item){
  const d=islandCatalog[item],g=new THREE.Group(),wood=islandMaterial('#805536'),lightWood=islandMaterial('#bd8b57'),roof=islandMaterial(d.color),glass=new THREE.MeshStandardMaterial({color:'#9de8f0',transparent:true,opacity:.42,roughness:.18});
