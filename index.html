@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#073b59"><title>海钓日记 · Fishing Demo</title>
+<meta name="theme-color" content="#073b59"><title>岸边钓鱼 · Fishing Demo</title>
 <style>
 :root{--navy:#082f49;--panel:#082f49eF;--cyan:#67e8f9;--gold:#facc15;--muted:#c5dce7}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#075985;color:#f8fafc;font-family:Inter,system-ui,-apple-system,"PingFang SC",sans-serif;touch-action:none}
@@ -29,18 +29,18 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:16px 0 8px}.sub{font-s
 <body>
 <canvas id="world"></canvas>
 <div id="hud">
- <div id="top"><div class="panel"><div id="place">🌊 宁静近海</div><div id="stats">小木船 · 鱼群探测器 Lv.1</div></div><div class="panel"><div id="wallet">🪙 500</div><div id="boatLabel" class="sub">小木船</div></div></div>
- <div id="hint" class="panel">驾驶小船寻找鱼群。声呐只显示鱼的大小，不会透露品种和稀有度。</div>
- <div id="sonar" class="panel"><div id="sonarTitle">FISH FINDER · 声呐</div><canvas id="radar" width="220" height="220"></canvas><div class="sub">● 小型　● 中型　● 大型目标</div></div>
+ <div id="top"><div class="panel"><div id="place">🏝️ 宁静海岸</div><div id="stats">岸边钓鱼 · 第一人称视角</div></div><div class="panel"><div id="wallet">🪙 500</div><div id="boatLabel" class="sub">初级鱼竿</div></div></div>
+ <div id="hint" class="panel">站在海岸边抛竿钓鱼。鱼的品种和稀有度会在钓上来后揭晓。</div>
+
  <div id="joystick"><div id="stick"></div></div>
- <div id="actions"><button id="boatBtn">🚤 船只</button><button id="marketBtn">🛒 鱼市场</button><button id="aquariumBtn">🐠 水族馆</button><button id="cast">🎣 抛竿</button><button id="reel" style="display:none">收线！</button></div>
+ <div id="actions"><button id="marketBtn">🛒 鱼市场</button><button id="aquariumBtn">🐠 水族馆</button><button id="cast">🎣 抛竿</button><button id="reel" style="display:none">收线！</button></div>
 </div>
 <div id="catchPanel"><b id="biteText">有鱼咬钩！</b><div class="sub">按住收线，注意鱼线张力</div><div id="tension"><div id="tensionFill"></div></div><button id="reelBig">按住收线</button></div>
-<div id="modal"><div id="sheet"><h1 id="sheetTitle">海钓日记</h1><div id="sheetBody"></div><div class="row"><button id="closeModal">返回海面</button></div></div></div>
+<div id="modal"><div id="sheet"><h1 id="sheetTitle">岸边钓鱼</h1><div id="sheetBody"></div><div class="row"><button id="closeModal">返回海面</button></div></div></div>
 <div id="toast"></div>
 <script>
 (function(){
-const $=id=>document.getElementById(id),world=$('world'),ctx=world.getContext('2d'),radar=$('radar'),rctx=radar.getContext('2d');
+const $=id=>document.getElementById(id),world=$('world'),ctx=world.getContext('2d');
 let W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
 function resize(){W=innerWidth;H=innerHeight;world.width=W*dpr;world.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
 const state={x:0,y:0,angle:0,coins:500,boat:'小木船',speed:0,cast:false,bite:false,reeling:false,tension:28,fish:null,biteTimer:0,catchProgress:0,inventory:[],aquarium:[],listings:[],unlocked:1,rod:1};
@@ -61,27 +61,42 @@ function rarityColor(r){return ({'普通':'#cbd5e1','少见':'#67e8f9','稀有':
 function valueOf(f){let s=species[f.kind],m=mutations[f.mutation];return Math.round(s.base*(f.weight/s.weight)*m.mult)}
 function fishCard(f,actions){let s=species[f.kind],m=mutations[f.mutation];return '<div class="fishcard"><div class="fishicon">'+s.emoji+m.emoji+'</div><div class="fishinfo"><b style="color:'+rarityColor(s.rarity)+'">'+s.name+' · '+m.name+'</b><small>'+s.rarity+' · '+f.weight.toFixed(2)+' kg</small></div><div class="price">'+valueOf(f)+' 🪙</div>'+actions+'</div>'}
 function sellFish(i){let f=state.inventory.splice(i,1)[0];let v=valueOf(f);state.coins+=v;money();openInventory();toast('已卖给 NPC：+'+v+' 金币')}
-function openInventory(){let html='<div class="sub">鱼的价值会随重量和变异倍率变化。NPC 按基础价直接收购。</div>';if(!state.inventory.length)html+='<p class="sub">背包里还没有鱼，出海钓一条吧！</p>';state.inventory.forEach((f,i)=>{html+=fishCard(f,'<button onclick="sellFishUI('+i+')">卖给 NPC</button> <button onclick="tankFishUI('+i+')">收藏</button> <button onclick="listFishUI('+i+')">上架</button>')});modal('🎒 鱼获背包',html)}
+function openInventory(){let html='<div class="sub">鱼的价值会随重量和变异倍率变化。NPC 按基础价直接收购。</div>';if(!state.inventory.length)html+='<p class="sub">背包里还没有鱼，在岸边抛竿钓一条吧！</p>';state.inventory.forEach((f,i)=>{html+=fishCard(f,'<button onclick="sellFishUI('+i+')">卖给 NPC</button> <button onclick="tankFishUI('+i+')">收藏</button> <button onclick="listFishUI('+i+')">上架</button>')});modal('🎒 鱼获背包',html)}
 window.sellFishUI=i=>sellFish(i);
 window.tankFishUI=i=>{let f=state.inventory.splice(i,1)[0];state.aquarium.push(f);openInventory();toast('已放入水族馆收藏')};
 window.listFishUI=i=>{let f=state.inventory[i];let p=prompt('设置售价（建议 NPC 价 '+valueOf(f)+' 金币）',String(Math.round(valueOf(f)*1.5)));if(!p)return;let price=Math.max(1,Math.floor(Number(p)));if(!Number.isFinite(price))return;state.listings.push({fish:f,price:price});state.inventory.splice(i,1);openInventory();toast('已上架到本地演示市场')};
 $('aquariumBtn').onclick=()=>{let html='<div class="sub">水族馆只用于展示与收藏。鱼不会在这里自动产生金币。</div>';if(!state.aquarium.length)html+='<p class="sub">水族馆还是空的，收藏喜欢的鱼吧。</p>';state.aquarium.forEach(f=>html+=fishCard(f,''));modal('🐠 我的水族馆',html)};
 $('marketBtn').onclick=()=>{let html='<div class="sub">演示版市场：商品只保存在当前浏览器，不会连接其他真实玩家。正式交易需要在线服务器。</div>';if(!state.listings.length)html+='<p class="sub">暂时没有上架商品。你可以在背包里选择一条鱼上架。</p>';state.listings.forEach((l,i)=>{html+=fishCard(l.fish,'<button onclick="buyListing('+i+')">购买 '+l.price+' 🪙</button>')});modal('🛒 玩家鱼市场',html)};
 window.buyListing=i=>{let l=state.listings[i];if(state.coins<l.price){toast('金币不足');return}state.coins-=l.price;state.inventory.push(l.fish);state.listings.splice(i,1);money();$('marketBtn').click();toast('购买成功！鱼已放入背包')};
-$('boatBtn').onclick=()=>modal('🚤 船只商店','<div class="fishcard"><div class="fishicon">🛶</div><div class="fishinfo"><b>小木船（当前）</b><small>基础速度 · 近海探索</small></div><span class="price">已拥有</span></div><div class="fishcard"><div class="fishicon">🚤</div><div class="fishinfo"><b>快速 мотор艇</b><small>航行速度提升 35%</small></div><button onclick="buyBoat()">1200 🪙</button></div><div class="sub">更远海域和更多船型会在后续版本加入。</div>');
-window.buyBoat=()=>{if(state.coins<1200){toast('金币不足');return}state.coins-=1200;state.boat='快速 мотор艇';money();$('boatLabel').textContent=state.boat;toast('购买成功！船速提升');$('boatBtn').click()};
-function makeCatch(){let near=fish.filter(f=>Math.hypot(f.x-state.x,f.y-state.y)<210);if(!near.length){toast('附近没有探测到鱼群，移动船只再试试');state.cast=false;return}let chosen=near[Math.floor(Math.random()*near.length)];let s=species[chosen.kind];let weight=s.min+Math.pow(Math.random(),2.4)*(s.max-s.min);let mut=0,r=Math.random();if(r<.012)mut=3;else if(r<.045)mut=2;else if(r<.12)mut=1;state.fish={kind:chosen.kind,weight:weight,mutation:mut};state.bite=true;state.biteTimer=0;state.tension=25;state.catchProgress=0;$('catchPanel').style.display='block';$('biteText').textContent='🐟 有鱼咬钩！';$('cast').style.display='none';$('reel').style.display='block';toast('有鱼咬钩了！鱼的身份尚未揭晓')}
+function makeCatch(){let chosen=fish[Math.floor(Math.random()*fish.length)];let s=species[chosen.kind];let weight=s.min+Math.pow(Math.random(),2.4)*(s.max-s.min);let mut=0,r=Math.random();if(r<.012)mut=3;else if(r<.045)mut=2;else if(r<.12)mut=1;state.fish={kind:chosen.kind,weight:weight,mutation:mut};state.bite=true;state.biteTimer=0;state.tension=25;state.catchProgress=0;$('catchPanel').style.display='block';$('biteText').textContent='🐟 有鱼咬钩！';$('cast').style.display='none';$('reel').style.display='block';toast('有鱼咬钩了！鱼的身份尚未揭晓')}
 $('cast').onclick=()=>{if(state.bite){toast('先完成当前钓鱼');return}state.cast=true;toast('鱼钩已抛出，等待鱼咬钩…');state.biteTimer=2+Math.random()*5;state.castTimer=0};
 let reelPointer=false;function startReel(){reelPointer=true;state.reeling=true}function stopReel(){reelPointer=false;state.reeling=false}
 $('reel').onclick=()=>{if(state.bite)startReel()};$('reelBig').onpointerdown=e=>{e.preventDefault();startReel()};$('reelBig').onpointerup=stopReel;$('reelBig').onpointerleave=stopReel;$('reelBig').onpointercancel=stopReel;
 function landFish(){let f=state.fish;state.inventory.push(f);state.fish=null;state.bite=false;state.cast=false;state.reeling=false;reelPointer=false;$('catchPanel').style.display='none';$('cast').style.display='block';$('reel').style.display='none';let s=species[f.kind],m=mutations[f.mutation];modal('🎉 成功钓获！', '<div style="text-align:center;font-size:58px">'+s.emoji+m.emoji+'</div><h2 style="text-align:center;color:'+rarityColor(s.rarity)+'">'+s.name+' · '+m.name+'</h2><p style="text-align:center">稀有度：'+s.rarity+'<br>重量：'+f.weight.toFixed(2)+' kg</p><h2 style="text-align:center;color:#fde68a">'+valueOf(f)+' 金币</h2><div class="sub">鱼的品种、稀有度和变异只在钓上来后揭晓。重量越大，NPC 收购价越高。</div><button style="width:100%;margin-top:12px" onclick="document.getElementById(&quot;closeModal&quot;).click();">收下这条鱼</button>');}
 function failFish(){state.fish=null;state.bite=false;state.cast=false;state.reeling=false;reelPointer=false;$('catchPanel').style.display='none';$('cast').style.display='block';$('reel').style.display='none';toast('鱼挣脱了！再试一次吧')}
-function radarDraw(){let c=rctx,w=220,h=220,cx=110,cy=110;rctx.clearRect(0,0,w,h);rctx.fillStyle='#062c40';rctx.fillRect(0,0,w,h);for(let rr of [35,70,105]){rctx.beginPath();rctx.arc(cx,cy,rr,0,Math.PI*2);rctx.strokeStyle='#1e7490';rctx.lineWidth=1;rctx.stroke()}rctx.strokeStyle='#67e8f9';rctx.beginPath();rctx.moveTo(cx,8);rctx.lineTo(cx,212);rctx.moveTo(8,cy);rctx.lineTo(212,cy);rctx.stroke();let sweep=(performance.now()*.00055)%(Math.PI*2);rctx.beginPath();rctx.moveTo(cx,cy);rctx.arc(cx,cy,105,sweep-.5,sweep);rctx.closePath();rctx.fillStyle='#22d3ee22';rctx.fill();for(let f of fish){let dx=(f.x-state.x)/3,dy=(f.y-state.y)/3;if(Math.hypot(dx,dy)>103)continue;rctx.beginPath();rctx.arc(cx+dx,cy+dy,f.size===3?5:f.size===2?3.5:2.2,0,Math.PI*2);rctx.fillStyle=f.size===3?'#facc15':f.size===2?'#67e8f9':'#a5f3fc';rctx.fill()}rctx.fillStyle='#fff';rctx.beginPath();rctx.arc(cx,cy,4,0,Math.PI*2);rctx.fill();rctx.fillStyle='#a5f3fc';rctx.font='10px sans-serif';rctx.fillText('近',cx+7,cy-7)}
 let joy={active:false,id:null,x:0,y:0};const joyEl=$('joystick'),stick=$('stick');
 function joyStart(e){e.preventDefault();joy.active=true;joy.id=e.pointerId;joyEl.setPointerCapture(e.pointerId);joyMove(e)}function joyMove(e){if(!joy.active||e.pointerId!==joy.id)return;let r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=42;if(len>max){dx=dx/len*max;dy=dy/len*max}joy.x=dx/max;joy.y=dy/max;stick.style.transform='translate('+dx+'px,'+dy+'px)'}function joyEnd(e){if(e.pointerId!==joy.id)return;joy.active=false;joy.x=0;joy.y=0;stick.style.transform='translate(0,0)'}joyEl.addEventListener('pointerdown',joyStart);joyEl.addEventListener('pointermove',joyMove);joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
 let keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
-let last=performance.now();function update(dt){let dx=joy.x,dy=joy.y;if(keys.w||keys.arrowup)dy-=1;if(keys.s||keys.arrowdown)dy+=1;if(keys.a||keys.arrowleft)dx-=1;if(keys.d||keys.arrowright)dx+=1;let len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}let speed=state.boat==='快速 мотор艇'?190:140;state.x+=dx*speed*dt;state.y+=dy*speed*dt;state.angle=Math.atan2(dy,dx);if(state.cast&&!state.bite){state.castTimer=(state.castTimer||0)+dt;if(state.castTimer>=state.biteTimer)makeCatch()}if(state.bite){if(state.reeling){state.tension+=dt*42;state.catchProgress+=dt*(state.tension>76?0.06:0.22)}else{state.tension-=dt*23;state.catchProgress=Math.max(0,state.catchProgress-dt*.025)}state.tension=Math.max(8,Math.min(100,state.tension));$('tensionFill').style.width=state.tension+'%';$('tensionFill').style.background=state.tension>78?'#ef4444':state.tension>55?'#facc15':'#4ade80';if(state.tension>96)failFish();else if(state.catchProgress>=1)landFish();} }
-function drawWorld(){ctx.clearRect(0,0,W,H);let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0c6b91');g.addColorStop(1,'#063653');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);let ox=W/2-state.x*.42,oy=H/2-state.y*.42;for(let i=0;i<65;i++){let x=((i*137+state.x*.18)% (W+80)+W+80)%(W+80)-40,y=((i*83+state.y*.18)%(H+80)+H+80)%(H+80)-40;ctx.beginPath();ctx.ellipse(x,y,9+(i%4)*3,2,Math.sin(i)*.2,0,Math.PI*2);ctx.fillStyle='#8be0ed20';ctx.fill()}ctx.save();ctx.translate(W/2,H/2);ctx.rotate(state.angle);ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.moveTo(27,0);ctx.lineTo(-17,-13);ctx.lineTo(-12,0);ctx.lineTo(-17,13);ctx.closePath();ctx.fill();ctx.fillStyle='#fef3c7';ctx.fillRect(-7,-6,13,12);ctx.restore();ctx.fillStyle='#e0f2fe';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('YOU',W/2,H/2+30);if(state.cast&&!state.bite){ctx.strokeStyle='#fde68a';ctx.setLineDash([5,5]);ctx.beginPath();ctx.arc(W/2,H/2,45,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}}
-function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;update(dt);drawWorld();radarDraw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+let last=performance.now();function update(dt){let dx=joy.x,dy=joy.y;if(keys.w||keys.arrowup)dy-=1;if(keys.s||keys.arrowdown)dy+=1;if(keys.a||keys.arrowleft)dx-=1;if(keys.d||keys.arrowright)dx+=1;let len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}let speed=95;state.x+=dx*speed*dt;state.y+=dy*speed*dt;state.angle=Math.atan2(dy,dx);if(state.cast&&!state.bite){state.castTimer=(state.castTimer||0)+dt;if(state.castTimer>=state.biteTimer)makeCatch()}if(state.bite){if(state.reeling){state.tension+=dt*42;state.catchProgress+=dt*(state.tension>76?0.06:0.22)}else{state.tension-=dt*23;state.catchProgress=Math.max(0,state.catchProgress-dt*.025)}state.tension=Math.max(8,Math.min(100,state.tension));$('tensionFill').style.width=state.tension+'%';$('tensionFill').style.background=state.tension>78?'#ef4444':state.tension>55?'#facc15':'#4ade80';if(state.tension>96)failFish();else if(state.catchProgress>=1)landFish();} }
+function drawWorld(){
+ ctx.clearRect(0,0,W,H);
+ const horizon=H*.43,shift=Math.sin(state.x*.008)*12;
+ let sky=ctx.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#83d5ed');sky.addColorStop(1,'#d4f0ed');ctx.fillStyle=sky;ctx.fillRect(0,0,W,horizon);
+ ctx.fillStyle='#d5c6a0';ctx.beginPath();ctx.moveTo(0,horizon+22);ctx.quadraticCurveTo(W*.45,horizon-8,W,horizon+16);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#147da0';ctx.beginPath();ctx.moveTo(0,horizon+18);ctx.quadraticCurveTo(W*.48,horizon-6,W,horizon+15);ctx.lineTo(W,horizon+H*.18);ctx.quadraticCurveTo(W*.48,horizon+H*.13,0,horizon+H*.2);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#249bb5';for(let i=0;i<34;i++){let x=((i*113+performance.now()*.018)%(W+100))-50,y=horizon+28+(i*37%(H*.2));ctx.fillRect(x+shift,y,24+(i%4)*9,2)}
+ ctx.fillStyle='#668b78';ctx.beginPath();ctx.moveTo(0,horizon+8);ctx.lineTo(W*.12,horizon-28);ctx.lineTo(W*.24,horizon+4);ctx.lineTo(W*.38,horizon-18);ctx.lineTo(W*.53,horizon+7);ctx.lineTo(W*.72,horizon-25);ctx.lineTo(W*.88,horizon+4);ctx.lineTo(W,horizon-16);ctx.lineTo(W,horizon+18);ctx.lineTo(0,horizon+22);ctx.fill();
+ // sandy foreground details
+ for(let i=0;i<95;i++){let x=(i*97+shift*2)%W,y=horizon+H*.22+(i*53%(H*.75));ctx.fillStyle=i%3?'#b59e76':'#e6d2a6';ctx.beginPath();ctx.arc(x,y,1+(i%3),0,Math.PI*2);ctx.fill()}
+ // first-person fishing rod, hands and line
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ const tipX=W*.79,tipY=H*.57,gripX=W*.88,gripY=H*.91;
+ ctx.strokeStyle='#513b2c';ctx.lineWidth=Math.max(5,W*.006);ctx.beginPath();ctx.moveTo(gripX,gripY);ctx.quadraticCurveTo(W*.82,H*.72,tipX,tipY);ctx.stroke();
+ ctx.strokeStyle='#d6a45d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(gripX,gripY);ctx.lineTo(W*.865,H*.82);ctx.stroke();
+ ctx.fillStyle='#c58b62';ctx.beginPath();ctx.ellipse(W*.84,H*.91,24,17,-.35,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e4b18a';ctx.beginPath();ctx.ellipse(W*.91,H*.94,21,15,.25,0,Math.PI*2);ctx.fill();
+ if(state.cast||state.bite){let bx=W*.55,by=horizon+H*.16+Math.sin(performance.now()*.004)*4;ctx.strokeStyle='#f3eee0';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(tipX,tipY);ctx.quadraticCurveTo(W*.69,H*.52,bx,by);ctx.stroke();ctx.fillStyle='#f87171';ctx.beginPath();ctx.arc(bx,by,6,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(bx-2,by+5,4,9)}
+ ctx.restore();
+ if(state.cast&&!state.bite){ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText('鱼钩已抛出 · 等待咬钩',W/2,H*.57)}
+}function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;update(dt);drawWorld();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 })();
 </script></body></html>
